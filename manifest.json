@@ -15,5 +15,46 @@
             "type": "image/png",
             "purpose": "any"
         }
+    ],
+    "shortcuts": [
+        {
+            "name": "Konumumda Hava Nasıl?",
+            "short_name": "Konumum",
+            "description": "Dışarı çıkmadan önce bulunduğun konumu kontrol et",
+            "url": "./index.html?action=locate",
+            "icons": [
+                {
+                    "src": "icon.png",
+                    "sizes": "512x512",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Şemsiye Alayım mı?",
+            "short_name": "Şemsiye?",
+            "description": "Hızlıca şehir veya mahalle ara",
+            "url": "./index.html?action=search",
+            "icons": [
+                {
+                    "src": "icon.png",
+                    "sizes": "512x512",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "İstanbul'a Bak",
+            "short_name": "İstanbul",
+            "description": "İstanbul için anlık hava durumu",
+            "url": "./index.html?city=Istanbul",
+            "icons": [
+                {
+                    "src": "icon.png",
+                    "sizes": "512x512",
+                    "type": "image/png"
+                }
+            ]
+        }
     ]
 }

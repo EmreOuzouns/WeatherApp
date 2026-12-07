@@ -1505,6 +1505,21 @@ window.addEventListener('resize', () => {
 
 setWelcomeBackground();
 
+// Kısayol (App Shortcut) parametrelerini işle
+(function handleShortcutActions() {
+    if (urlParams.get('preview')) return;
+    const action = urlParams.get('action');
+    const cityParam = urlParams.get('city');
+    if (action === 'locate') {
+        handleLocationSearch();
+    } else if (action === 'search') {
+        cityInput.focus();
+    } else if (cityParam) {
+        cityInput.value = cityParam;
+        handleSearch(cityParam);
+    }
+})();
+
 function showError(message) {
     weatherContent.innerHTML = `
         <div class="fade-in" style="color: #fca5a5; margin-top: 16px; line-height: 1.5; font-weight: 700;">
