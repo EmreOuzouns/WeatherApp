@@ -914,3 +914,89 @@ button:active {
         display: none;
     }
 }
+
+body.is-mobile {
+    align-items: stretch;
+}
+
+body.is-mobile .container {
+    max-width: 100%;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+body.is-mobile .glass-card {
+    flex: 1;
+    padding: max(16px, env(safe-area-inset-top)) 16px 28px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    box-shadow: none;
+    min-height: 100dvh;
+}
+
+body.is-mobile .app-header {
+    margin-bottom: 1rem;
+}
+
+body.is-mobile .app-header h1 {
+    font-size: 1.25rem;
+}
+
+body.is-mobile .search-section {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+body.is-mobile .search-actions {
+    width: 100%;
+    gap: 8px;
+}
+
+body.is-mobile .search-actions button {
+    flex: 1;
+    width: auto;
+    height: 46px;
+}
+
+body.is-mobile input {
+    font-size: 16px;
+    padding: 13px 15px;
+}
+
+body.is-mobile .city-name {
+    font-size: 1.7rem;
+}
+
+body.is-mobile .temp {
+    font-size: 4.35rem;
+}
+
+body.is-mobile .details-grid {
+    gap: 10px;
+}
+
+body.is-mobile .detail-item {
+    padding: 14px 10px;
+    border-radius: 16px;
+}
+
+body.is-mobile .hourly-card {
+    min-width: 84px;
+    padding: 12px 8px;
+}
+
+body.is-mobile .forecast-card {
+    min-width: 96px;
+    padding: 12px 10px;
+}
+
+body.is-mobile .app-footer {
+    display: none;
+}

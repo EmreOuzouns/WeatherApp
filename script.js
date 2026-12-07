@@ -363,6 +363,17 @@ langButtons.forEach((btn) => {
 });
 
 // Başlangıç ayarları
+function updateMobileModeClass() {
+    const ua = navigator.userAgent || '';
+    const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+    const isCoarseTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 1024;
+    const isStandaloneMobile = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && window.innerWidth <= 1024;
+    document.body.classList.toggle('is-mobile', Boolean(isMobileUa || isCoarseTouch || isStandaloneMobile || window.innerWidth <= 600));
+}
+
+updateMobileModeClass();
+window.addEventListener('resize', updateMobileModeClass);
+
 applyLanguageUI();
 loadFavorites();
 renderWelcomeState();
