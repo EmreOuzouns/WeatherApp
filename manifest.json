@@ -18,9 +18,9 @@
     ],
     "shortcuts": [
         {
-            "name": "Konumumda Hava Nasıl?",
-            "short_name": "Konumum",
-            "description": "Dışarı çıkmadan önce bulunduğun konumu kontrol et",
+            "name": "My Location",
+            "short_name": "Location",
+            "description": "Check live weather at your current GPS location",
             "url": "./index.html?action=locate",
             "icons": [
                 {
@@ -31,9 +31,9 @@
             ]
         },
         {
-            "name": "Şemsiye Alayım mı?",
-            "short_name": "Şemsiye?",
-            "description": "Hızlıca şehir veya mahalle ara",
+            "name": "Search City",
+            "short_name": "Search",
+            "description": "Search any city, district, or neighborhood",
             "url": "./index.html?action=search",
             "icons": [
                 {
@@ -44,10 +44,10 @@
             ]
         },
         {
-            "name": "İstanbul'a Bak",
-            "short_name": "İstanbul",
-            "description": "İstanbul için anlık hava durumu",
-            "url": "./index.html?city=Istanbul",
+            "name": "London Weather",
+            "short_name": "London",
+            "description": "Quick forecast for London",
+            "url": "./index.html?city=London",
             "icons": [
                 {
                     "src": "icon.png",
