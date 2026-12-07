@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-app-v21';
+const CACHE_NAME = 'weather-app-v22';
 const ASSETS = [
     './',
     './index.html',
@@ -8,7 +8,6 @@ const ASSETS = [
     './manifest.json'
 ];
 
-// Çalışanım (Service Worker) için kurulum event'imi ayarlıyorum
 self.addEventListener('install', (e) => {
     self.skipWaiting();
     e.waitUntil(
@@ -18,7 +17,6 @@ self.addEventListener('install', (e) => {
     );
 });
 
-// Yeni versiyon yüklendiğinde eski önbelleği temizlemek için aktivasyon event'imi tetikliyorum
 self.addEventListener('activate', (e) => {
     e.waitUntil(
         caches.keys().then((keys) => {
@@ -31,11 +29,18 @@ self.addEventListener('activate', (e) => {
     );
 });
 
-// Ağ isteklerini ve önbelleğimi kontrol etmek için fetch event'imi dinliyorum
+// Network-First: Çevrimiçiyken her zaman en güncel dosyayı getir, çevrimdışıysa önbellekten sun
 self.addEventListener('fetch', (e) => {
+    if (e.request.method !== 'GET') return;
     e.respondWith(
-        caches.match(e.request).then((response) => {
-            return response || fetch(e.request);
-        })
+        fetch(e.request)
+            .then((networkResponse) => {
+                if (networkResponse && networkResponse.status === 200 && e.request.url.startsWith(self.location.origin)) {
+                    const copy = networkResponse.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+                }
+                return networkResponse;
+            })
+            .catch(() => caches.match(e.request))
     );
 });
