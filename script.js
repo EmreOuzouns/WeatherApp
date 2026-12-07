@@ -13,6 +13,10 @@ const forecastContainer = document.getElementById('forecastContainer');
 const dailyTitle = document.getElementById('dailyTitle');
 const loadingSpinner = document.getElementById('loadingSpinner');
 const installAppBtn = document.getElementById('installAppBtn');
+const installModal = document.getElementById('installModal');
+const installModalTitle = document.getElementById('installModalTitle');
+const installModalDesc = document.getElementById('installModalDesc');
+const closeInstallModal = document.getElementById('closeInstallModal');
 const langButtons = document.querySelectorAll('.lang-btn');
 
 const I18N = {
@@ -120,6 +124,11 @@ const I18N = {
         favRemoved: 'Favorilerden çıkarıldı',
         appInstalled: 'Uygulama yüklendi',
         installManual: 'Yüklemek için tarayıcı menüsünden "Uygulamayı Yükle" veya "Ana Ekrana Ekle"yi seçin.',
+        installOk: 'Tamam',
+        installIos: 'iPhone / iPad (Safari) için: Alttaki Paylaş simgesine dokunun ve "Ana Ekrana Ekle" seçeneğini seçin.',
+        installAndroid: 'Android (Chrome) için: Sağ üstteki üç nokta (⋮) menüsüne dokunun ve "Ana ekrana ekle" veya "Uygulamayı yükle"yi seçin.',
+        installDesktop: 'Bilgisayar (Chrome / Edge) için: Adres çubuğunun sağındaki Yükle simgesine tıklayın veya tarayıcı menüsünden "WeatherApp uygulamasını yükle"yi seçin.',
+        installAlready: 'Uygulama zaten cihazınıza yüklenmiş veya tarayıcınız doğrudan yükleme penceresini henüz tetiklemedi. Menüden yükleyebilirsiniz.',
         loading: 'Yükleniyor...'
     },
     en: {
@@ -226,6 +235,11 @@ const I18N = {
         favRemoved: 'Removed from favorites',
         appInstalled: 'App installed',
         installManual: 'To install, open your browser menu and tap "Install App" or "Add to Home Screen".',
+        installOk: 'Got it',
+        installIos: 'On iPhone / iPad (Safari): Tap the Share icon at the bottom and choose "Add to Home Screen".',
+        installAndroid: 'On Android (Chrome): Tap the three-dot menu (⋮) in the top right and select "Add to Home screen" or "Install app".',
+        installDesktop: 'On Desktop (Chrome / Edge): Click the Install icon on the right side of the address bar, or open the browser menu and select "Install WeatherApp".',
+        installAlready: 'The app may already be installed, or your browser has not triggered the native prompt yet.',
         loading: 'Loading...'
     }
 };
@@ -395,15 +409,38 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 installAppBtn.addEventListener('click', async () => {
-    if (!deferredPrompt) {
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log(`User response to the install prompt: ${outcome}`);
+        deferredPrompt = null;
+        return;
+    }
+    showInstallGuideModal();
+});
+
+function showInstallGuideModal() {
+    if (!installModal) {
         showToast(t('installManual'));
         return;
     }
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    console.log(`User response to the install prompt: ${outcome}`);
-    deferredPrompt = null;
-});
+    const ua = navigator.userAgent || '';
+    const isIos = /iPad|iPhone|iPod/.test(ua);
+    const isAndroid = /Android/.test(ua);
+    installModalTitle.textContent = t('installTitle');
+    installModalDesc.textContent = isIos ? t('installIos') : (isAndroid ? t('installAndroid') : t('installDesktop'));
+    closeInstallModal.textContent = t('installOk');
+    installModal.classList.remove('hidden');
+}
+
+if (closeInstallModal) {
+    closeInstallModal.addEventListener('click', () => installModal.classList.add('hidden'));
+}
+if (installModal) {
+    installModal.addEventListener('click', (e) => {
+        if (e.target === installModal) installModal.classList.add('hidden');
+    });
+}
 
 window.addEventListener('appinstalled', () => {
     showToast(t('appInstalled'));
