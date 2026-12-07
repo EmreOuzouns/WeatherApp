@@ -2,9 +2,9 @@
     --primary-bg: #0f0c29;
     --accents: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
     --glass-bg: rgba(255, 255, 255, 0.06);
-    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-border: rgba(255, 255, 255, 0.14);
     --text-color: #ffffff;
-    --text-muted: rgba(255, 255, 255, 0.72);
+    --text-muted: rgba(255, 255, 255, 0.78);
 }
 
 * {
@@ -12,6 +12,7 @@
     padding: 0;
     box-sizing: border-box;
     font-family: 'Outfit', sans-serif;
+    font-weight: 600;
 }
 
 body {
@@ -29,7 +30,7 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Dinamik hava durumu arkaplanlarım */
+/* Dinamik hava durumu arkaplanları */
 .background-container {
     position: fixed;
     inset: 0;
@@ -96,16 +97,13 @@ body {
     z-index: 2;
     width: 100%;
     max-width: 520px;
-    min-width: 0;
     padding: 24px 16px;
     margin: auto 0;
 }
 
 .glass-card {
     width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    background: rgba(12, 16, 36, 0.58);
+    background: rgba(10, 14, 30, 0.52);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--glass-border);
@@ -115,11 +113,12 @@ body {
     transition: transform 0.3s ease;
 }
 
-/* Üst marka çubuğu */
+/* Üst marka ve dil çubuğu */
 .app-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     margin-bottom: 1.15rem;
 }
 
@@ -138,19 +137,57 @@ body {
 }
 
 .app-header h1 {
-    font-size: 1.15rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lang-switcher {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    padding: 2px;
+}
+
+.lang-btn {
+    width: auto;
+    height: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.4px;
 }
 
+.lang-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    transform: none;
+}
+
+.lang-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+}
+
 .model-badge {
     font-size: 0.72rem;
-    font-weight: 600;
-    padding: 4px 10px;
+    font-weight: 700;
+    padding: 5px 10px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.9);
     letter-spacing: 0.3px;
 }
 
@@ -183,12 +220,14 @@ input {
     background: rgba(255, 255, 255, 0.08);
     color: white;
     font-size: 1rem;
+    font-weight: 600;
     outline: none;
     transition: all 0.25s ease;
 }
 
 input::placeholder {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 600;
 }
 
 input:focus {
@@ -232,12 +271,13 @@ input:focus {
 
 .suggestion-main {
     font-size: 0.95rem;
-    font-weight: 600;
+    font-weight: 700;
     color: #fff;
 }
 
 .suggestion-sub {
     font-size: 0.78rem;
+    font-weight: 600;
     color: var(--text-muted);
     margin-top: 2px;
 }
@@ -245,6 +285,7 @@ input:focus {
 .suggestion-empty {
     padding: 12px 14px;
     font-size: 0.88rem;
+    font-weight: 700;
     color: #fca5a5;
     text-align: left;
 }
@@ -262,6 +303,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: center;
+    font-weight: 700;
 }
 
 button svg {
@@ -300,33 +342,60 @@ button:active {
 .initial-message {
     color: var(--text-muted);
     font-size: 1rem;
+    font-weight: 700;
     line-height: 1.5;
     padding: 1rem 0.5rem;
 }
 
-.city-name {
-    font-size: 1.75rem;
+.welcome-lang-box {
+    margin-top: 1.1rem;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.welcome-lang-btn {
+    width: auto;
+    height: auto;
+    padding: 9px 18px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 0.9rem;
     font-weight: 700;
+}
+
+.welcome-lang-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.city-name {
+    font-size: 1.85rem;
+    font-weight: 800;
     margin-bottom: 0.25rem;
     line-height: 1.25;
     word-break: break-word;
 }
 
 .location-subtitle {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 700;
     color: var(--text-muted);
     margin-bottom: 0.45rem;
 }
 
 .date {
     color: var(--text-muted);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
+    font-weight: 700;
     margin-bottom: 0.35rem;
 }
 
 .local-time {
     font-size: 1.1rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 1.25rem;
     color: #fff;
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
@@ -338,7 +407,7 @@ button:active {
 
 .temp {
     font-size: 4.5rem;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1;
     background: linear-gradient(to bottom, #ffffff, #cbd5e1);
     -webkit-background-clip: text;
@@ -347,21 +416,22 @@ button:active {
 }
 
 .condition {
-    font-size: 1.15rem;
-    color: rgba(255, 255, 255, 0.9);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.95);
     margin-top: 8px;
     text-transform: capitalize;
-    font-weight: 500;
 }
 
 .feels-like-pill {
     display: inline-block;
     margin-top: 8px;
-    padding: 4px 12px;
+    padding: 5px 14px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
-    font-size: 0.88rem;
-    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #f1f5f9;
 }
 
 .details-grid {
@@ -372,8 +442,8 @@ button:active {
 }
 
 .detail-item {
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     padding: 13px 10px;
     border-radius: 16px;
     display: flex;
@@ -383,13 +453,14 @@ button:active {
 }
 
 .detail-label {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
+    font-weight: 700;
     color: var(--text-muted);
 }
 
 .detail-value {
-    font-size: 1.05rem;
-    font-weight: 600;
+    font-size: 1.08rem;
+    font-weight: 800;
 }
 
 .fishing-status.excellent {
@@ -432,11 +503,12 @@ button:active {
 
 .favorite-chip {
     background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     padding: 6px 14px;
     border-radius: 20px;
     cursor: pointer;
     font-size: 0.86rem;
+    font-weight: 700;
     transition: all 0.25s ease;
     white-space: nowrap;
     flex-shrink: 0;
@@ -449,7 +521,7 @@ button:active {
 .favorite-chip.active {
     background: white;
     color: #1e293b;
-    font-weight: 600;
+    font-weight: 800;
 }
 
 /* Saatlik ve 7 Günlük Tahmin Bölümleri */
@@ -460,8 +532,8 @@ button:active {
 }
 
 .forecast-title {
-    font-size: 1.05rem;
-    font-weight: 600;
+    font-size: 1.08rem;
+    font-weight: 800;
     margin-bottom: 0.85rem;
     color: var(--text-color);
     text-align: left;
@@ -471,8 +543,6 @@ button:active {
 .forecast-container {
     display: flex;
     gap: 10px;
-    width: 100%;
-    max-width: 100%;
     overflow-x: auto;
     padding-bottom: 8px;
     scroll-snap-type: x proximity;
@@ -494,8 +564,8 @@ button:active {
     min-width: 82px;
     flex-shrink: 0;
     scroll-snap-align: start;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 16px;
     padding: 11px 8px;
     display: flex;
@@ -505,14 +575,14 @@ button:active {
 }
 
 .hourly-card.now {
-    background: rgba(0, 229, 255, 0.15);
-    border-color: rgba(0, 229, 255, 0.45);
+    background: rgba(0, 229, 255, 0.16);
+    border-color: rgba(0, 229, 255, 0.5);
 }
 
 .hourly-time {
     font-size: 0.82rem;
     color: var(--text-muted);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .hourly-card.now .hourly-time {
@@ -525,17 +595,19 @@ button:active {
 }
 
 .hourly-temp {
-    font-size: 1.05rem;
-    font-weight: 700;
+    font-size: 1.08rem;
+    font-weight: 800;
 }
 
 .hourly-feels {
     font-size: 0.72rem;
+    font-weight: 700;
     color: var(--text-muted);
 }
 
 .hourly-precip {
     font-size: 0.74rem;
+    font-weight: 700;
     color: #93c5fd;
 }
 
@@ -543,20 +615,20 @@ button:active {
     min-width: 96px;
     flex-shrink: 0;
     scroll-snap-align: start;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.08);
     border-radius: 16px;
     padding: 12px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .forecast-day {
     font-size: 0.86rem;
     color: var(--text-muted);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .forecast-icon {
@@ -565,19 +637,20 @@ button:active {
 }
 
 .forecast-temp {
-    font-weight: 600;
+    font-weight: 800;
     font-size: 0.98rem;
 }
 
 .forecast-temp span {
     color: var(--text-muted);
     font-size: 0.82rem;
-    font-weight: 400;
+    font-weight: 700;
     margin-left: 4px;
 }
 
 .forecast-precip {
     font-size: 0.74rem;
+    font-weight: 700;
     color: #93c5fd;
 }
 
@@ -605,7 +678,7 @@ button:active {
 }
 
 .fade-in {
-    animation: fadeIn 0.4s ease-in;
+    animation: fadeIn 0.2s ease-out forwards;
 }
 
 @keyframes fadeIn {
@@ -627,15 +700,15 @@ button:active {
 }
 
 .dev-projects {
-    font-weight: 500;
+    font-weight: 700;
     font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.8);
 }
 
 .dev-projects a {
     color: #00e5ff;
     text-decoration: none;
-    font-weight: 600;
+    font-weight: 800;
 }
 
 .dev-projects a:hover {
@@ -654,6 +727,7 @@ button:active {
     padding: 11px 22px;
     border-radius: 30px;
     font-size: 0.92rem;
+    font-weight: 700;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
     z-index: 1000;
     transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 0.3s;
@@ -669,7 +743,7 @@ button:active {
 }
 
 /* Mobil Uyumluluk (Telefon Ekranları) */
-@media (max-width: 520px) {
+@media (max-width: 540px) {
     .container {
         padding: 12px 10px;
         margin: 0;
@@ -678,6 +752,14 @@ button:active {
     .glass-card {
         padding: 1.2rem 1rem;
         border-radius: 20px;
+    }
+
+    .app-header h1 {
+        font-size: 1.1rem;
+    }
+
+    .model-badge {
+        display: none;
     }
 
     .search-section {
@@ -702,7 +784,7 @@ button:active {
     }
 
     .city-name {
-        font-size: 1.45rem;
+        font-size: 1.5rem;
     }
 
     .temp {

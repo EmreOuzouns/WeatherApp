@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>WeatherApp - Hava Durumu</title>
+    <title>WeatherApp</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f0c29">
@@ -33,33 +33,39 @@
                     <span class="brand-dot"></span>
                     <h1>WeatherApp</h1>
                 </div>
-                <span class="model-badge" title="ECMWF IFS &amp; DWD ICON-EU hibrit modeli">ECMWF / ICON</span>
+                <div class="header-right">
+                    <div class="lang-switcher" role="group" aria-label="Language Selector">
+                        <button type="button" class="lang-btn active" data-lang="tr">TR</button>
+                        <button type="button" class="lang-btn" data-lang="en">EN</button>
+                    </div>
+                    <span class="model-badge" title="ECMWF IFS &amp; DWD ICON-EU">ECMWF / ICON</span>
+                </div>
             </header>
 
             <div class="search-section">
                 <div class="search-input-wrapper">
-                    <input type="text" id="cityInput" placeholder="İl, ilçe veya mahalle ara (Örn: İzmit Hacıhızır)..."
+                    <input type="text" id="cityInput" placeholder="İl, ilçe veya mahalle ara (Örn: İstanbul)..."
                         autocomplete="off" aria-label="Konum ara">
                     <div id="searchSuggestions" class="search-suggestions hidden" role="listbox"></div>
                 </div>
                 <div class="search-actions">
                     <button id="searchBtn" title="Ara" aria-label="Ara">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
                     </button>
                     <button id="locationBtn" title="Bulunduğum Konumu Kullan" aria-label="Bulunduğum Konumu Kullan">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                             <circle cx="12" cy="10" r="3"></circle>
                         </svg>
                     </button>
                     <button id="favoriteBtn" title="Favorilere Ekle" aria-label="Favorilere Ekle">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                             <polygon
                                 points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
                             </polygon>
@@ -67,7 +73,7 @@
                     </button>
                     <button id="installAppBtn" class="hidden" title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                             <polyline points="7 10 12 15 17 10"></polyline>
                             <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -76,28 +82,20 @@
                 </div>
             </div>
 
-            <div class="favorites-bar hidden" id="favoritesBar">
-                <!-- Favori konumlarım burada listelenecek -->
-            </div>
+            <div class="favorites-bar hidden" id="favoritesBar"></div>
 
             <div class="weather-content" id="weatherContent">
-                <div class="initial-message">
-                    <p>Hava durumunu görmek için il, ilçe veya mahalle arayın ya da konum butonuna dokunun.</p>
-                </div>
+                <div class="initial-message" id="initialMessage"></div>
             </div>
 
             <div id="hourlySection" class="forecast-section hidden">
-                <h3 class="forecast-title">Saatlik Tahmin (24 Saat)</h3>
-                <div class="hourly-container" id="hourlyContainer">
-                    <!-- Saatlik tahminlerim buraya gelecek -->
-                </div>
+                <h3 class="forecast-title" id="hourlyTitle">Saatlik Tahmin (24 Saat)</h3>
+                <div class="hourly-container" id="hourlyContainer"></div>
             </div>
 
             <div id="forecastSection" class="forecast-section hidden">
-                <h3 class="forecast-title">7 Günlük Tahmin</h3>
-                <div class="forecast-container" id="forecastContainer">
-                    <!-- Günlük tahminlerimi buraya yerleştireceğim -->
-                </div>
+                <h3 class="forecast-title" id="dailyTitle">7 Günlük Tahmin</h3>
+                <div class="forecast-container" id="forecastContainer"></div>
             </div>
 
             <div id="loadingSpinner" class="hidden">

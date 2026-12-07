@@ -7,22 +7,134 @@ const searchSuggestions = document.getElementById('searchSuggestions');
 const weatherContent = document.getElementById('weatherContent');
 const hourlySection = document.getElementById('hourlySection');
 const hourlyContainer = document.getElementById('hourlyContainer');
+const hourlyTitle = document.getElementById('hourlyTitle');
 const forecastSection = document.getElementById('forecastSection');
 const forecastContainer = document.getElementById('forecastContainer');
+const dailyTitle = document.getElementById('dailyTitle');
 const loadingSpinner = document.getElementById('loadingSpinner');
 const installAppBtn = document.getElementById('installAppBtn');
+const langButtons = document.querySelectorAll('.lang-btn');
 
-// WMO hava durumu kodlarını Türkçe karşılıklarıyla eşleştiriyorum
-const weatherCodes = {
-    0: 'Açık', 1: 'Çoğunlukla Açık', 2: 'Parçalı Bulutlu', 3: 'Kapalı',
-    45: 'Sisli', 48: 'Kırağı', 51: 'Hafif Çiseleme', 53: 'Çiseleme', 55: 'Yoğun Çiseleme',
-    56: 'Hafif Dondurucu Çiseleme', 57: 'Dondurucu Çiseleme',
-    61: 'Hafif Yağmur', 63: 'Yağmur', 65: 'Şiddetli Yağmur',
-    66: 'Hafif Dondurucu Yağmur', 67: 'Dondurucu Yağmur',
-    71: 'Hafif Kar', 73: 'Kar Yağışlı', 75: 'Yoğun Kar', 77: 'Kar Taneleri',
-    80: 'Hafif Sağanak Yağış', 81: 'Sağanak Yağış', 82: 'Şiddetli Sağanak Yağış',
-    85: 'Hafif Kar Sağanağı', 86: 'Kar Sağanağı',
-    95: 'Fırtına', 96: 'Hafif Dolu Fırtınası', 99: 'Şiddetli Dolu Fırtınası'
+const I18N = {
+    tr: {
+        locale: 'tr-TR',
+        pageTitle: 'WeatherApp - Hava Durumu',
+        searchPlaceholder: 'İl, ilçe veya mahalle ara (Örn: İstanbul)...',
+        searchTitle: 'Ara',
+        locationTitle: 'Bulunduğum Konumu Kullan',
+        favoriteTitle: 'Favorilere Ekle',
+        installTitle: 'Uygulamayı Yükle',
+        welcomeText: 'Hava durumunu görmek için il, ilçe veya mahalle arayın ya da konum butonuna dokunun.',
+        hourlyTitle: 'Saatlik Tahmin (24 Saat)',
+        dailyTitle: '7 Günlük Tahmin',
+        localTimePrefix: 'Yerel Saat',
+        feelsLike: 'Hissedilen',
+        feelsShort: 'Hiss.',
+        humidity: 'Nem',
+        wind: 'Rüzgar',
+        windUnit: 'km/s',
+        precipProb: 'Yağış İhtimali',
+        precipShort: 'Yağış',
+        pressure: 'Basınç',
+        uvIndex: 'UV İndeksi',
+        sunrise: 'Gün Doğumu',
+        sunset: 'Gün Batımı',
+        fishing: 'Balık Durumu',
+        fishingExcellent: 'Mükemmel',
+        fishingAverage: 'Ortalama',
+        fishingBad: 'Kötü',
+        fishingExcellentTip: 'Hava balık tutmak için mükemmel',
+        fishingAverageTip: 'Hava balık tutmak için ortalama',
+        fishingBadTip: 'Hava balık tutmak için kötü',
+        now: 'Şimdi',
+        today: 'Bugün',
+        unknown: 'Bilinmiyor',
+        yourLocation: 'Konumunuz',
+        noSuggestionFound: 'Geçerli bir il, ilçe veya mahalle bulunamadı.',
+        ambiguousPrompt: 'Tam eşleşme bulunamadı. Aradığınız konum bunlardan biri mi?',
+        invalidQueryError: 'Lütfen en az 2 harfli geçerli bir il, ilçe veya mahalle adı girin.',
+        notFoundError: 'Konum bulunamadı. Lütfen geçerli bir il, ilçe veya mahalle adı girin.',
+        geoUnsupportedError: 'Tarayıcınız konum özelliğini desteklemiyor.',
+        geoFailedError: 'Konum alınamadı',
+        geoServiceError: 'Konum servisine şu an ulaşılamıyor. Lütfen tekrar deneyin.',
+        weatherFetchError: 'Hava durumu verisi alınamadı.',
+        favAdded: 'Favorilere eklendi',
+        favRemoved: 'Favorilerden çıkarıldı',
+        appInstalled: 'Uygulama yüklendi',
+        loading: 'Yükleniyor...'
+    },
+    en: {
+        locale: 'en-GB',
+        pageTitle: 'WeatherApp - Forecast',
+        searchPlaceholder: 'Search city, district or neighborhood (e.g. London)...',
+        searchTitle: 'Search',
+        locationTitle: 'Use My Location',
+        favoriteTitle: 'Add to Favorites',
+        installTitle: 'Install App',
+        welcomeText: 'Search for a city, district, or neighborhood, or tap the location button to view the weather.',
+        hourlyTitle: 'Hourly Forecast (24h)',
+        dailyTitle: '7-Day Forecast',
+        localTimePrefix: 'Local Time',
+        feelsLike: 'Feels like',
+        feelsShort: 'Feels',
+        humidity: 'Humidity',
+        wind: 'Wind',
+        windUnit: 'km/h',
+        precipProb: 'Precipitation',
+        precipShort: 'Rain',
+        pressure: 'Pressure',
+        uvIndex: 'UV Index',
+        sunrise: 'Sunrise',
+        sunset: 'Sunset',
+        fishing: 'Fishing',
+        fishingExcellent: 'Excellent',
+        fishingAverage: 'Average',
+        fishingBad: 'Poor',
+        fishingExcellentTip: 'Great weather conditions for fishing',
+        fishingAverageTip: 'Average weather conditions for fishing',
+        fishingBadTip: 'Poor weather conditions for fishing',
+        now: 'Now',
+        today: 'Today',
+        unknown: 'Unknown',
+        yourLocation: 'Your Location',
+        noSuggestionFound: 'No valid city, district, or neighborhood found.',
+        ambiguousPrompt: 'No exact match found. Did you mean one of these?',
+        invalidQueryError: 'Please enter a valid location name with at least 2 letters.',
+        notFoundError: 'Location not found. Please enter a valid city, district, or neighborhood.',
+        geoUnsupportedError: 'Geolocation is not supported by your browser.',
+        geoFailedError: 'Unable to retrieve location',
+        geoServiceError: 'Location service is currently unavailable. Please try again.',
+        weatherFetchError: 'Unable to fetch weather data.',
+        favAdded: 'Added to favorites',
+        favRemoved: 'Removed from favorites',
+        appInstalled: 'App installed',
+        loading: 'Loading...'
+    }
+};
+
+const weatherCodesI18n = {
+    tr: {
+        0: 'Açık', 1: 'Çoğunlukla Açık', 2: 'Parçalı Bulutlu', 3: 'Kapalı',
+        45: 'Sisli', 48: 'Kırağı', 51: 'Hafif Çiseleme', 53: 'Çiseleme', 55: 'Yoğun Çiseleme',
+        56: 'Hafif Dondurucu Çiseleme', 57: 'Dondurucu Çiseleme',
+        61: 'Hafif Yağmur', 63: 'Yağmur', 65: 'Şiddetli Yağmur',
+        66: 'Hafif Dondurucu Yağmur', 67: 'Dondurucu Yağmur',
+        71: 'Hafif Kar', 73: 'Kar Yağışlı', 75: 'Yoğun Kar', 77: 'Kar Taneleri',
+        80: 'Hafif Sağanak Yağış', 81: 'Sağanak Yağış', 82: 'Şiddetli Sağanak Yağış',
+        85: 'Hafif Kar Sağanağı', 86: 'Kar Sağanağı',
+        95: 'Fırtına', 96: 'Hafif Dolu Fırtınası', 99: 'Şiddetli Dolu Fırtınası'
+    },
+    en: {
+        0: 'Clear Sky', 1: 'Mainly Clear', 2: 'Partly Cloudy', 3: 'Overcast',
+        45: 'Foggy', 48: 'Depositing Rime Fog', 51: 'Light Drizzle', 53: 'Moderate Drizzle', 55: 'Dense Drizzle',
+        56: 'Light Freezing Drizzle', 57: 'Dense Freezing Drizzle',
+        61: 'Slight Rain', 63: 'Moderate Rain', 65: 'Heavy Rain',
+        66: 'Light Freezing Rain', 67: 'Heavy Freezing Rain',
+        71: 'Slight Snowfall', 73: 'Moderate Snowfall', 75: 'Heavy Snowfall', 77: 'Snow Grains',
+        80: 'Slight Rain Showers', 81: 'Moderate Rain Showers', 82: 'Violent Rain Showers',
+        85: 'Slight Snow Showers', 86: 'Heavy Snow Showers',
+        95: 'Thunderstorm', 96: 'Thunderstorm with Slight Hail', 99: 'Thunderstorm with Heavy Hail'
+    }
 };
 
 const weatherIcons = {
@@ -37,11 +149,10 @@ const weatherIcons = {
 
 function getWeatherIcon(code, isDay = 1) {
     if (isDay === 0) {
-        if (code === 0) return '🌙';
-        if (code === 1) return '🌙';
+        if (code === 0 || code === 1) return '🌙';
         if (code === 2) return '☁️';
     }
-    return weatherIcons[code] || '❓';
+    return weatherIcons[code] || '?';
 }
 
 const VALID_ADDRESS_TYPES = new Set([
@@ -50,15 +161,86 @@ const VALID_ADDRESS_TYPES = new Set([
     'country', 'island', 'administrative', 'borough', 'locality'
 ]);
 
+const urlParams = new URLSearchParams(window.location.search);
+let currentLang = (urlParams.get('lang') === 'en' || urlParams.get('lang') === 'tr')
+    ? urlParams.get('lang')
+    : (localStorage.getItem('weatherLang') || 'tr');
+
 let currentLocation = null; // { title, subtitle, lat, lon }
+let lastWeatherPayload = null;
 let currentCityTimeZone = '';
 let clockInterval;
 let deferredPrompt;
 let suggestionDebounceTimer;
 let activeSearchAbortController = null;
 
-// Başlangıçta favori konumları yüklüyorum
+function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.tr[key] || key;
+}
+
+function setLanguage(lang) {
+    if (lang !== 'tr' && lang !== 'en') return;
+    currentLang = lang;
+    localStorage.setItem('weatherLang', lang);
+    applyLanguageUI();
+
+    if (lastWeatherPayload && currentLocation) {
+        const currentHourIndex = findCurrentHourIndex(lastWeatherPayload.hourly, lastWeatherPayload.current.time);
+        updateUI(
+            currentLocation.title,
+            currentLocation.subtitle,
+            lastWeatherPayload.current,
+            lastWeatherPayload.daily,
+            lastWeatherPayload.hourly,
+            currentHourIndex
+        );
+        updateHourlyForecast(lastWeatherPayload.hourly, currentHourIndex);
+        updateForecast(lastWeatherPayload.daily);
+        updateClockDisplay();
+    } else {
+        renderWelcomeState();
+    }
+}
+
+function applyLanguageUI() {
+    document.documentElement.lang = currentLang;
+    document.title = t('pageTitle');
+    cityInput.placeholder = t('searchPlaceholder');
+    searchBtn.title = t('searchTitle');
+    locationBtn.title = t('locationTitle');
+    favoriteBtn.title = t('favoriteTitle');
+    installAppBtn.title = t('installTitle');
+    hourlyTitle.textContent = t('hourlyTitle');
+    dailyTitle.textContent = t('dailyTitle');
+
+    langButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+    });
+}
+
+function renderWelcomeState() {
+    weatherContent.innerHTML = `
+        <div class="initial-message fade-in">
+            <p>${escapeHtml(t('welcomeText'))}</p>
+            <div class="welcome-lang-box">
+                <button type="button" class="welcome-lang-btn ${currentLang === 'tr' ? 'active' : ''}" data-welcome-lang="tr">Türkçe</button>
+                <button type="button" class="welcome-lang-btn ${currentLang === 'en' ? 'active' : ''}" data-welcome-lang="en">English</button>
+            </div>
+        </div>
+    `;
+    weatherContent.querySelectorAll('.welcome-lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setLanguage(btn.dataset.welcomeLang));
+    });
+}
+
+langButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+});
+
+// Başlangıç ayarları
+applyLanguageUI();
 loadFavorites();
+renderWelcomeState();
 
 searchBtn.addEventListener('click', () => handleSearch(cityInput.value.trim()));
 locationBtn.addEventListener('click', handleLocationSearch);
@@ -112,12 +294,11 @@ installAppBtn.addEventListener('click', async () => {
 
 window.addEventListener('appinstalled', () => {
     installAppBtn.classList.add('hidden');
-    showToast('Uygulama yüklendi');
+    showToast(t('appInstalled'));
 });
 
 function isValidSearchText(text) {
     if (!text || text.length < 2) return false;
-    // En az 2 harf içermeli (sadece sayı veya noktalama kabul edilmez)
     const letters = text.match(/\p{L}/gu);
     return Boolean(letters && letters.length >= 2);
 }
@@ -141,7 +322,7 @@ function formatNominatimPlace(item) {
         || addr.province
         || addr.state
         || addr.country
-        || 'Bilinmeyen Konum';
+        || t('unknown');
 
     const parts = [];
     const district = addr.town || addr.city_district || addr.county || addr.district;
@@ -170,22 +351,19 @@ async function searchLocations(query) {
     }
     activeSearchAbortController = new AbortController();
 
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&accept-language=tr&limit=8`;
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&accept-language=${currentLang}&limit=8`;
     const res = await fetch(url, {
         signal: activeSearchAbortController.signal,
-        headers: {
-            'Accept': 'application/json'
-        }
+        headers: { 'Accept': 'application/json' }
     });
 
     if (!res.ok) {
-        throw new Error('Konum servisine şu an ulaşılamıyor. Lütfen tekrar deneyin.');
+        throw new Error(t('geoServiceError'));
     }
 
     const raw = await res.json();
     const valid = raw.filter(isValidPlaceResult).map(formatNominatimPlace);
 
-    // Aynı başlık+altbaşlık tekrarlarını temizle
     const unique = [];
     const seen = new Set();
     for (const loc of valid) {
@@ -215,7 +393,7 @@ function renderSuggestions(results, headerText = '') {
     if (!results || results.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'suggestion-empty';
-        empty.textContent = 'Geçerli bir il, ilçe veya mahalle bulunamadı.';
+        empty.textContent = t('noSuggestionFound');
         searchSuggestions.appendChild(empty);
         searchSuggestions.classList.remove('hidden');
         return;
@@ -240,10 +418,10 @@ function renderSuggestions(results, headerText = '') {
 
         const sub = document.createElement('div');
         sub.className = 'suggestion-sub';
-        sub.textContent = loc.subtitle || 'Konum';
+        sub.textContent = loc.subtitle || '';
 
         item.appendChild(main);
-        item.appendChild(sub);
+        if (loc.subtitle) item.appendChild(sub);
 
         item.addEventListener('click', () => {
             cityInput.value = loc.subtitle ? `${loc.title}, ${loc.subtitle.split(',')[0]}` : loc.title;
@@ -274,7 +452,7 @@ async function selectLocation(loc) {
 
 async function handleSearch(query) {
     if (!isValidSearchText(query)) {
-        showError('Lütfen en az 2 harfli geçerli bir il, ilçe veya mahalle adı girin.');
+        showError(t('invalidQueryError'));
         return;
     }
 
@@ -283,7 +461,7 @@ async function handleSearch(query) {
         const results = await searchLocations(query);
 
         if (results.length === 0) {
-            throw new Error('Konum bulunamadı. Lütfen geçerli bir il, ilçe veya mahalle adı girin.');
+            throw new Error(t('notFoundError'));
         }
 
         const top = results[0];
@@ -293,11 +471,9 @@ async function handleSearch(query) {
             ['city', 'town', 'province', 'state', 'country', 'suburb', 'quarter', 'neighbourhood', 'district', 'county', 'municipality'].includes(top.addresstype) ||
             top.importance >= 0.3;
 
-        // Eğer tek kelimelik çok düşük öneme sahip (ör. küçük bir köy/mezra) bir eşleşme ise
-        // kullanıcıyı yanıltmamak için doğrudan yüklemek yerine seçim listesi sunuyoruz.
         if (!isMajorOrMultiWord) {
             showLoading(false);
-            renderSuggestions(results, 'Tam eşleşme bulunamadı. Aradığınız konum bunlardan biri mi?');
+            renderSuggestions(results, t('ambiguousPrompt'));
             return;
         }
 
@@ -313,7 +489,7 @@ async function handleSearch(query) {
 
 async function handleLocationSearch() {
     if (!navigator.geolocation) {
-        showError('Tarayıcınız konum özelliğini desteklemiyor.');
+        showError(t('geoUnsupportedError'));
         return;
     }
 
@@ -322,16 +498,16 @@ async function handleLocationSearch() {
         async (position) => {
             const { latitude, longitude } = position.coords;
             try {
-                let title = 'Konumunuz';
+                let title = t('yourLocation');
                 let subtitle = '';
 
                 try {
-                    const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=jsonv2&addressdetails=1&accept-language=tr`;
+                    const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=jsonv2&addressdetails=1&accept-language=${currentLang}`;
                     const revRes = await fetch(revUrl, { headers: { 'Accept': 'application/json' } });
                     if (revRes.ok) {
                         const revData = await revRes.json();
                         const addr = revData.address || {};
-                        title = addr.neighbourhood || addr.suburb || addr.quarter || addr.village || addr.town || addr.city_district || addr.city || 'Konumunuz';
+                        title = addr.neighbourhood || addr.suburb || addr.quarter || addr.village || addr.town || addr.city_district || addr.city || t('yourLocation');
                         const district = addr.town || addr.city_district || addr.county || addr.district;
                         const city = addr.province || addr.state || addr.city;
                         const country = addr.country;
@@ -344,7 +520,7 @@ async function handleLocationSearch() {
                         subtitle = parts.join(', ');
                     }
                 } catch (revErr) {
-                    console.warn('Reverse geocoding failed, using coordinates:', revErr);
+                    console.warn('Reverse geocoding failed:', revErr);
                 }
 
                 await fetchWeatherData(latitude, longitude, title, subtitle);
@@ -356,7 +532,7 @@ async function handleLocationSearch() {
         },
         (error) => {
             showLoading(false);
-            showError('Konum alınamadı: ' + error.message);
+            showError(`${t('geoFailedError')}: ${error.message}`);
         },
         {
             enableHighAccuracy: true,
@@ -377,9 +553,10 @@ async function fetchWeatherData(lat, lon, title, subtitle) {
 
     const weatherRes = await fetch(weatherUrl);
     if (!weatherRes.ok) {
-        throw new Error('Hava durumu verisi alınamadı.');
+        throw new Error(t('weatherFetchError'));
     }
     const weatherData = await weatherRes.json();
+    lastWeatherPayload = weatherData;
 
     currentCityTimeZone = weatherData.timezone;
     const currentHourIndex = findCurrentHourIndex(weatherData.hourly, weatherData.current.time);
@@ -394,26 +571,25 @@ async function fetchWeatherData(lat, lon, title, subtitle) {
 function findCurrentHourIndex(hourly, currentTimeStr) {
     if (!hourly || !hourly.time || hourly.time.length === 0) return 0;
     if (!currentTimeStr) return 0;
-
-    // Open-Meteo current.time formatı "2026-12-07T23:45", hourly.time formatı "2026-12-07T23:00"
-    const currentHourPrefix = currentTimeStr.slice(0, 13); // "YYYY-MM-DDTHH"
-    const idx = hourly.time.findIndex(t => t.startsWith(currentHourPrefix));
+    const currentHourPrefix = currentTimeStr.slice(0, 13);
+    const idx = hourly.time.findIndex(tStr => tStr.startsWith(currentHourPrefix));
     return idx >= 0 ? idx : 0;
 }
 
 function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
     const timeZoneOpt = currentCityTimeZone ? { timeZone: currentCityTimeZone } : {};
-    const date = new Date().toLocaleDateString('tr-TR', {
+    const date = new Date().toLocaleDateString(t('locale'), {
         ...timeZoneOpt,
         weekday: 'long',
         year: 'numeric',
         month: 'long',
         day: 'numeric'
     });
-    const weatherCondition = weatherCodes[current.weather_code] || 'Bilinmiyor';
+    const codeDict = weatherCodesI18n[currentLang] || weatherCodesI18n.tr;
+    const weatherCondition = codeDict[current.weather_code] || t('unknown');
 
-    let sunriseStr = 'Bilinmiyor';
-    let sunsetStr = 'Bilinmiyor';
+    let sunriseStr = t('unknown');
+    let sunsetStr = t('unknown');
     if (daily && daily.sunrise && daily.sunset) {
         sunriseStr = daily.sunrise[0].slice(11, 16);
         sunsetStr = daily.sunset[0].slice(11, 16);
@@ -422,14 +598,17 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
     updateBackground(current.weather_code, current.wind_speed_10m, current.is_day);
 
     const pressure = current.surface_pressure || 1010;
-    let fishingText = 'Hava balık tutmak için ortalama';
-    let fishingQuality = 'Ortalama';
+    let fishingText = t('fishingAverageTip');
+    let fishingQuality = t('fishingAverage');
+    let fishingClass = 'average';
     if (pressure >= 1015) {
-        fishingText = 'Hava balık tutmak için mükemmel';
-        fishingQuality = 'Mükemmel';
+        fishingText = t('fishingExcellentTip');
+        fishingQuality = t('fishingExcellent');
+        fishingClass = 'excellent';
     } else if (pressure < 1005) {
-        fishingText = 'Hava balık tutmak için kötü';
-        fishingQuality = 'Kötü';
+        fishingText = t('fishingBadTip');
+        fishingQuality = t('fishingBad');
+        fishingClass = 'bad';
     }
 
     const precipProb = (hourly && hourly.precipitation_probability && hourly.precipitation_probability[currentHourIndex] !== undefined)
@@ -445,50 +624,50 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
             <h2 class="city-name">${escapeHtml(title)}</h2>
             ${subtitle ? `<p class="location-subtitle">${escapeHtml(subtitle)}</p>` : ''}
             <p class="date">${date}</p>
-            <p class="local-time" id="localTime">Yükleniyor...</p>
+            <p class="local-time" id="localTime">${t('loading')}</p>
 
             <div class="temperature-container">
                 <div class="temp">${Math.round(current.temperature_2m)}°</div>
                 <div class="condition">${weatherCondition}</div>
-                <div class="feels-like-pill">Hissedilen: <strong>${feelsLike}°</strong></div>
+                <div class="feels-like-pill">${t('feelsLike')}: <strong>${feelsLike}°</strong></div>
             </div>
 
             <div class="details-grid">
                 <div class="detail-item">
-                    <span class="detail-label">Hissedilen</span>
+                    <span class="detail-label">${t('feelsLike')}</span>
                     <span class="detail-value">${feelsLike}°</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Nem</span>
+                    <span class="detail-label">${t('humidity')}</span>
                     <span class="detail-value">%${current.relative_humidity_2m}</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Rüzgar</span>
-                    <span class="detail-value">${Math.round(current.wind_speed_10m)} km/s</span>
+                    <span class="detail-label">${t('wind')}</span>
+                    <span class="detail-value">${Math.round(current.wind_speed_10m)} ${t('windUnit')}</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Yağış İhtimali</span>
+                    <span class="detail-label">${t('precipProb')}</span>
                     <span class="detail-value">%${precipProb}</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Basınç</span>
+                    <span class="detail-label">${t('pressure')}</span>
                     <span class="detail-value">${Math.round(pressure)} hPa</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">UV İndeksi</span>
+                    <span class="detail-label">${t('uvIndex')}</span>
                     <span class="detail-value">${uvMax}</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Gün Doğumu 🌅</span>
+                    <span class="detail-label">${t('sunrise')}</span>
                     <span class="detail-value">${sunriseStr}</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Gün Batımı 🌇</span>
+                    <span class="detail-label">${t('sunset')}</span>
                     <span class="detail-value">${sunsetStr}</span>
                 </div>
-                <div class="detail-item tooltip-container" title="${fishingText}" style="grid-column: span 2;">
-                    <span class="detail-label">Balık Durumu 🎣</span>
-                    <span class="detail-value fishing-status ${fishingQuality === 'Mükemmel' ? 'excellent' : (fishingQuality === 'Kötü' ? 'bad' : 'average')}">${fishingQuality}</span>
+                <div class="detail-item tooltip-container" title="${escapeHtml(fishingText)}" style="grid-column: span 2;">
+                    <span class="detail-label">${t('fishing')}</span>
+                    <span class="detail-value fishing-status ${fishingClass}">${fishingQuality}</span>
                 </div>
             </div>
         </div>
@@ -504,10 +683,10 @@ function updateHourlyForecast(hourly, startIndex) {
     const endIndex = Math.min(startIndex + 24, hourly.time.length);
     for (let i = startIndex; i < endIndex; i++) {
         const isNow = i === startIndex;
-        const timeLabel = isNow ? 'Şimdi' : hourly.time[i].slice(11, 16);
+        const timeLabel = isNow ? t('now') : hourly.time[i].slice(11, 16);
         const temp = Math.round(hourly.temperature_2m[i]);
         const feels = Math.round(hourly.apparent_temperature[i]);
-        const precipProb = hourly.precipitation_probability ? hourly.precipitation_probability[i] : 0;
+        const precipProb = hourly.precipitation_probability ? (hourly.precipitation_probability[i] ?? 0) : 0;
         const code = hourly.weather_code[i];
         const isDay = hourly.is_day ? hourly.is_day[i] : 1;
         const icon = getWeatherIcon(code, isDay);
@@ -518,8 +697,8 @@ function updateHourlyForecast(hourly, startIndex) {
             <div class="hourly-time">${timeLabel}</div>
             <div class="hourly-icon">${icon}</div>
             <div class="hourly-temp">${temp}°</div>
-            <div class="hourly-feels">Hiss. ${feels}°</div>
-            <div class="hourly-precip">💧 %${precipProb ?? 0}</div>
+            <div class="hourly-feels">${t('feelsShort')} ${feels}°</div>
+            <div class="hourly-precip">${t('precipShort')} %${precipProb}</div>
         `;
         hourlyContainer.appendChild(card);
     }
@@ -533,8 +712,8 @@ function updateForecast(daily) {
         const [y, m, d] = daily.time[i].split('-').map(Number);
         const dateObj = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
         const dateStr = i === 0
-            ? 'Bugün'
-            : dateObj.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: 'UTC' });
+            ? t('today')
+            : dateObj.toLocaleDateString(t('locale'), { weekday: 'short', timeZone: 'UTC' });
 
         const maxTemp = Math.round(daily.temperature_2m_max[i]);
         const minTemp = Math.round(daily.temperature_2m_min[i]);
@@ -548,7 +727,7 @@ function updateForecast(daily) {
             <div class="forecast-day">${dateStr}</div>
             <div class="forecast-icon">${icon}</div>
             <div class="forecast-temp">${maxTemp}° <span>${minTemp}°</span></div>
-            <div class="forecast-precip">💧 %${precipMax}</div>
+            <div class="forecast-precip">${t('precipShort')} %${precipMax}</div>
         `;
         forecastContainer.appendChild(card);
     }
@@ -562,7 +741,7 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
-// Favori konum yönetimi (eski string kayıtlarla da uyumlu)
+// Favori konum yönetimi
 function getFavoritesList() {
     try {
         return JSON.parse(localStorage.getItem('weatherFavorites')) || [];
@@ -579,7 +758,7 @@ function getLocationKey(loc) {
 function toggleFavorite() {
     if (!currentLocation) return;
 
-    let favorites = getFavoritesList();
+    const favorites = getFavoritesList();
     const key = getLocationKey(currentLocation);
     const index = favorites.findIndex(fav =>
         typeof fav === 'string'
@@ -595,10 +774,10 @@ function toggleFavorite() {
             lat: currentLocation.lat,
             lon: currentLocation.lon
         });
-        showToast('Favorilere eklendi');
+        showToast(t('favAdded'));
     } else {
         favorites.splice(index, 1);
-        showToast('Favorilerden çıkarıldı');
+        showToast(t('favRemoved'));
     }
 
     localStorage.setItem('weatherFavorites', JSON.stringify(favorites));
@@ -667,16 +846,16 @@ function updateClockDisplay() {
 
     try {
         const timeZoneOpt = currentCityTimeZone ? { timeZone: currentCityTimeZone } : {};
-        const timeStr = new Date().toLocaleTimeString('tr-TR', {
+        const timeStr = new Date().toLocaleTimeString(t('locale'), {
             ...timeZoneOpt,
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit'
         });
-        timeEl.innerText = 'Yerel Saat: ' + timeStr;
+        timeEl.innerText = `${t('localTimePrefix')}: ${timeStr}`;
     } catch (e) {
         console.error('Timezone error:', e);
-        timeEl.innerText = 'Yerel Saat: ' + new Date().toLocaleTimeString('tr-TR');
+        timeEl.innerText = `${t('localTimePrefix')}: ${new Date().toLocaleTimeString(t('locale'))}`;
     }
 }
 
@@ -916,6 +1095,11 @@ class Particle {
                 ctx.fill();
                 ctx.restore();
             }
+        } else if (this.type === 'star') {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+            ctx.fill();
         }
     }
 }
@@ -960,8 +1144,8 @@ updateBackground(1, 0, 1);
 
 function showError(message) {
     weatherContent.innerHTML = `
-        <div class="fade-in" style="color: #fca5a5; margin-top: 16px; line-height: 1.5;">
-            <p>😕 ${escapeHtml(message)}</p>
+        <div class="fade-in" style="color: #fca5a5; margin-top: 16px; line-height: 1.5; font-weight: 700;">
+            <p>${escapeHtml(message)}</p>
         </div>
     `;
     hourlySection.classList.add('hidden');
@@ -979,3 +1163,83 @@ function showLoading(isLoading) {
         loadingSpinner.classList.add('hidden');
     }
 }
+
+// Önizleme / ekran görüntüsü modu (?preview=clear_day|clear_night|cloudy|rain|heavy_rain|snow&lang=en)
+(function initPreviewMode() {
+    const preview = urlParams.get('preview');
+    if (!preview) return;
+
+    const presets = {
+        clear_day: { code: 0, isDay: 1, temp: 22, feels: 21, humidity: 48, wind: 11, pressure: 1020, precip: 0, uv: 6 },
+        clear_night: { code: 0, isDay: 0, temp: 13, feels: 12, humidity: 64, wind: 9, pressure: 1018, precip: 0, uv: 0 },
+        cloudy: { code: 3, isDay: 1, temp: 15, feels: 14, humidity: 72, wind: 16, pressure: 1012, precip: 15, uv: 2 },
+        rain: { code: 63, isDay: 1, temp: 11, feels: 9, humidity: 86, wind: 22, pressure: 1004, precip: 80, uv: 1 },
+        heavy_rain: { code: 95, isDay: 1, temp: 10, feels: 7, humidity: 93, wind: 34, pressure: 996, precip: 95, uv: 1 },
+        snow: { code: 73, isDay: 1, temp: -1, feels: -5, humidity: 88, wind: 14, pressure: 1009, precip: 85, uv: 1 }
+    };
+
+    const p = presets[preview];
+    if (!p) return;
+
+    currentLocation = { title: 'London', subtitle: 'Greater London, England, United Kingdom', lat: 51.5074, lon: -0.1278 };
+    currentCityTimeZone = 'Europe/London';
+    cityInput.value = 'London';
+
+    const hours = [];
+    const hTemps = [];
+    const hFeels = [];
+    const hPrecip = [];
+    const hCodes = [];
+    const hWind = [];
+    const hDay = [];
+    for (let i = 0; i < 24; i++) {
+        const hh = String((12 + i) % 24).padStart(2, '0');
+        hours.push(`2026-12-08T${hh}:00`);
+        hTemps.push(p.temp + Math.round(Math.sin(i / 4) * 2));
+        hFeels.push(p.feels + Math.round(Math.sin(i / 4) * 2));
+        hPrecip.push(p.precip);
+        hCodes.push(p.code);
+        hWind.push(p.wind);
+        hDay.push(p.isDay);
+    }
+
+    const dailyTimes = ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'];
+    const payload = {
+        timezone: 'Europe/London',
+        current: {
+            time: '2026-12-08T12:00',
+            temperature_2m: p.temp,
+            apparent_temperature: p.feels,
+            relative_humidity_2m: p.humidity,
+            weather_code: p.code,
+            wind_speed_10m: p.wind,
+            surface_pressure: p.pressure,
+            is_day: p.isDay
+        },
+        hourly: {
+            time: hours,
+            temperature_2m: hTemps,
+            apparent_temperature: hFeels,
+            precipitation_probability: hPrecip,
+            weather_code: hCodes,
+            wind_speed_10m: hWind,
+            is_day: hDay
+        },
+        daily: {
+            time: dailyTimes,
+            weather_code: [p.code, 2, 61, 3, 1, 0, 63],
+            temperature_2m_max: [p.temp + 2, p.temp + 1, p.temp, p.temp + 2, p.temp + 3, p.temp + 4, p.temp + 1],
+            temperature_2m_min: [p.temp - 3, p.temp - 4, p.temp - 2, p.temp - 3, p.temp - 2, p.temp - 1, p.temp - 3],
+            precipitation_probability_max: [p.precip, 25, 70, 30, 10, 5, 65],
+            sunrise: ['2026-12-08T07:53'],
+            sunset: ['2026-12-08T15:52'],
+            uv_index_max: [p.uv]
+        }
+    };
+
+    lastWeatherPayload = payload;
+    updateUI(currentLocation.title, currentLocation.subtitle, payload.current, payload.daily, payload.hourly, 0);
+    updateHourlyForecast(payload.hourly, 0);
+    updateForecast(payload.daily);
+    startLiveClock();
+})();
