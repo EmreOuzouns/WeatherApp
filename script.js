@@ -900,18 +900,18 @@ function initCanvas() {
     else if (weatherType === 'snow') weatherParticleCount = 300;
 
     for (let i = 0; i < weatherParticleCount; i++) {
-        particlesArray.push(new Particle(canvas, weatherType));
+        particlesArray.push(new Particle(canvas, weatherType, true));
     }
 
     if (isDayTime === 0 && weatherType === 'clear') {
         for (let i = 0; i < 100; i++) {
-            particlesArray.push(new Particle(canvas, 'star'));
+            particlesArray.push(new Particle(canvas, 'star', true));
         }
     }
 
     if (isWindy) {
         for (let i = 0; i < 40; i++) {
-            particlesArray.push(new Particle(canvas, 'wind'));
+            particlesArray.push(new Particle(canvas, 'wind', true));
         }
     }
 
@@ -920,13 +920,13 @@ function initCanvas() {
 }
 
 class Particle {
-    constructor(canvas, type) {
+    constructor(canvas, type, initial = false) {
         this.canvas = canvas;
         this.type = type;
-        this.reset();
+        this.reset(initial);
     }
 
-    reset() {
+    reset(initial = false) {
         this.x = Math.random() * this.canvas.width;
         this.y = Math.random() * this.canvas.height;
         this.z = Math.random() * 0.8 + 0.2;
@@ -936,32 +936,32 @@ class Particle {
             const speedMult = isHeavy ? 2.5 : 1;
             const lengthMult = isHeavy ? 2.5 : 1.5;
 
-            this.y = Math.random() * -this.canvas.height;
+            this.y = initial ? Math.random() * this.canvas.height : Math.random() * -this.canvas.height;
             this.speedY = (Math.random() * 10 + 10) * this.z * speedMult;
             this.speedX = (isHeavy ? 5 : 3) * this.z;
-            this.length = (Math.random() * 20 + 10) * this.z * lengthMult;
-            this.thickness = (Math.random() * 2 + 1) * this.z * (isHeavy ? 1.5 : 1);
-            this.opacity = Math.random() * 0.5 + (isHeavy ? 0.3 : 0.2);
+            this.length = (Math.random() * 20 + 12) * this.z * lengthMult;
+            this.thickness = (Math.random() * 2 + 1.2) * this.z * (isHeavy ? 1.6 : 1);
+            this.opacity = Math.random() * 0.45 + (isHeavy ? 0.4 : 0.3);
         } else if (this.type === 'snow') {
-            this.y = Math.random() * -this.canvas.height;
+            this.y = initial ? Math.random() * this.canvas.height : Math.random() * -this.canvas.height;
             this.speedY = (Math.random() * 3 + 1) * this.z;
             this.speedX = (Math.random() * 2 - 1) * this.z;
-            this.size = (Math.random() * 3 + 1) * this.z * 1.5;
+            this.size = (Math.random() * 3.2 + 1.5) * this.z * 1.6;
             this.angle = Math.random() * Math.PI * 2;
             this.spin = (Math.random() * 0.05 - 0.02);
-            this.opacity = this.z * 0.8 + 0.2;
+            this.opacity = this.z * 0.75 + 0.25;
         } else if (this.type === 'wind') {
-            this.x = Math.random() * -this.canvas.width;
+            this.x = initial ? Math.random() * this.canvas.width : Math.random() * -this.canvas.width;
             this.speedX = (Math.random() * 20 + 15) * this.z;
             this.speedY = 0;
             this.length = (Math.random() * 200 + 50) * this.z;
-            this.opacity = this.z * 0.3;
+            this.opacity = this.z * 0.35;
         } else if (this.type === 'cloudy') {
-            this.size = (Math.random() * 200 + 100) * this.z;
+            this.size = (Math.random() * 200 + 110) * this.z;
             this.speedX = (Math.random() * 0.5 + 0.1) * this.z;
             this.speedY = 0;
-            this.opacity = this.z * 0.15;
-            this.y = Math.random() * (this.canvas.height / 2);
+            this.opacity = this.z * 0.25;
+            this.y = Math.random() * (this.canvas.height * 0.65);
         } else if (this.type === 'clear') {
             this.x = this.canvas.width - 150;
             this.y = 150;
