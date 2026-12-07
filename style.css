@@ -125,15 +125,6 @@ body {
 .app-brand {
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-
-.brand-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #00e5ff;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
 }
 
 .app-header h1 {
@@ -178,17 +169,6 @@ body {
 .lang-btn.active {
     background: #ffffff;
     color: #0f172a;
-}
-
-.model-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.9);
-    letter-spacing: 0.3px;
 }
 
 /* Arama kutusu ve butonlar */
@@ -732,10 +712,6 @@ button:active {
 
     .app-header h1 {
         font-size: 1.1rem;
-    }
-
-    .model-badge {
-        display: none;
     }
 
     .search-section {
