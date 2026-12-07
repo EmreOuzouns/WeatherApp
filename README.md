@@ -40,8 +40,8 @@ Canlı Demo: https://havadurumuemre.netlify.app/
 | :---: | :---: |
 | ![Heavy Rain](screenshots/06-heavy-rain.png) | ![Snow](screenshots/07-snow.png) |
 
-### Mobil Görünüm
-![Mobile View](screenshots/08-mobile-view.png)
+### Saatlik ve 7 Günlük Tahmin Görünümü (Hourly & 7-Day Forecast)
+![Hourly and 7-Day Forecast](screenshots/08-hourly-daily-forecast.png)
 
 ---
 
