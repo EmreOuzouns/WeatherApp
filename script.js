@@ -3,13 +3,16 @@ const searchBtn = document.getElementById('searchBtn');
 const locationBtn = document.getElementById('locationBtn');
 const favoriteBtn = document.getElementById('favoriteBtn');
 const favoritesBar = document.getElementById('favoritesBar');
+const searchSuggestions = document.getElementById('searchSuggestions');
 const weatherContent = document.getElementById('weatherContent');
+const hourlySection = document.getElementById('hourlySection');
+const hourlyContainer = document.getElementById('hourlyContainer');
 const forecastSection = document.getElementById('forecastSection');
 const forecastContainer = document.getElementById('forecastContainer');
 const loadingSpinner = document.getElementById('loadingSpinner');
 const installAppBtn = document.getElementById('installAppBtn');
 
-// WMO hava durumu kodlarımı karşılıklarıyla eşleştiriyorum
+// WMO hava durumu kodlarını Türkçe karşılıklarıyla eşleştiriyorum
 const weatherCodes = {
     0: 'Açık', 1: 'Çoğunlukla Açık', 2: 'Parçalı Bulutlu', 3: 'Kapalı',
     45: 'Sisli', 48: 'Kırağı', 51: 'Hafif Çiseleme', 53: 'Çiseleme', 55: 'Yoğun Çiseleme',
@@ -32,63 +35,236 @@ const weatherIcons = {
     95: '⛈️', 96: '⛈️', 99: '⛈️'
 };
 
-let currentCityName = '';
+function getWeatherIcon(code, isDay = 1) {
+    if (isDay === 0) {
+        if (code === 0) return '🌙';
+        if (code === 1) return '🌙';
+        if (code === 2) return '☁️';
+    }
+    return weatherIcons[code] || '❓';
+}
+
+const VALID_ADDRESS_TYPES = new Set([
+    'city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood',
+    'municipality', 'county', 'district', 'state', 'province', 'region',
+    'country', 'island', 'administrative', 'borough', 'locality'
+]);
+
+let currentLocation = null; // { title, subtitle, lat, lon }
 let currentCityTimeZone = '';
 let clockInterval;
 let deferredPrompt;
+let suggestionDebounceTimer;
+let activeSearchAbortController = null;
 
-// Başlangıçta favori şehirlerimi yüklüyorum
+// Başlangıçta favori konumları yüklüyorum
 loadFavorites();
 
 searchBtn.addEventListener('click', () => handleSearch(cityInput.value.trim()));
 locationBtn.addEventListener('click', handleLocationSearch);
 favoriteBtn.addEventListener('click', toggleFavorite);
-cityInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') handleSearch(cityInput.value.trim());
+
+cityInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        hideSuggestions();
+        handleSearch(cityInput.value.trim());
+    } else if (e.key === 'Escape') {
+        hideSuggestions();
+    }
 });
 
-// PWA kurulum eventlerimi dinliyorum
+cityInput.addEventListener('input', () => {
+    const query = cityInput.value.trim();
+    clearTimeout(suggestionDebounceTimer);
+
+    if (!isValidSearchText(query)) {
+        hideSuggestions();
+        return;
+    }
+
+    suggestionDebounceTimer = setTimeout(() => {
+        fetchAndShowSuggestions(query);
+    }, 350);
+});
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-input-wrapper')) {
+        hideSuggestions();
+    }
+});
+
+// PWA kurulum eventleri
 window.addEventListener('beforeinstallprompt', (e) => {
-    // Mobildeki varsayılan bildirim çubuğunu engelliyorum
     e.preventDefault();
-    // Eventi daha sonra tetiklemek için değişkene atıyorum
     deferredPrompt = e;
-    // Uygulama yüklenebilir olduğunu belirtmek için butonu gösteriyorum
     installAppBtn.classList.remove('hidden');
 });
 
 installAppBtn.addEventListener('click', async () => {
     if (!deferredPrompt) return;
-    // Kullanıcıya kurulum penceresini gösteriyorum
     deferredPrompt.prompt();
-    // Kullanıcının kurulum kararı vermesini bekliyorum
     const { outcome } = await deferredPrompt.userChoice;
     console.log(`User response to the install prompt: ${outcome}`);
-    // Kurulum işlemi tamamlandıktan sonra prompt'u siliyorum
     deferredPrompt = null;
-    // Kurulum butonunu ekrandan kaldırıyorum
     installAppBtn.classList.add('hidden');
 });
 
-window.addEventListener('appinstalled', (event) => {
-    console.log('👍 App was installed');
+window.addEventListener('appinstalled', () => {
     installAppBtn.classList.add('hidden');
-    showToast('Uygulama zaten yüklendi');
+    showToast('Uygulama yüklendi');
 });
 
-async function handleSearch(city) {
-    if (!city) return;
-    showLoading(true);
+function isValidSearchText(text) {
+    if (!text || text.length < 2) return false;
+    // En az 2 harf içermeli (sadece sayı veya noktalama kabul edilmez)
+    const letters = text.match(/\p{L}/gu);
+    return Boolean(letters && letters.length >= 2);
+}
 
+function isValidPlaceResult(item) {
+    if (!item) return false;
+    if (VALID_ADDRESS_TYPES.has(item.addresstype)) return true;
+    if (item.category === 'place' || item.category === 'boundary') return true;
+    return false;
+}
+
+function formatNominatimPlace(item) {
+    const addr = item.address || {};
+    const primary = item.name
+        || addr.neighbourhood
+        || addr.suburb
+        || addr.quarter
+        || addr.village
+        || addr.town
+        || addr.city
+        || addr.province
+        || addr.state
+        || addr.country
+        || 'Bilinmeyen Konum';
+
+    const parts = [];
+    const district = addr.town || addr.city_district || addr.county || addr.district;
+    const city = addr.province || addr.state || addr.city;
+    const country = addr.country;
+
+    [district, city, country].forEach((part) => {
+        if (part && part.toLowerCase() !== primary.toLowerCase() && !parts.some(p => p.toLowerCase() === part.toLowerCase())) {
+            parts.push(part);
+        }
+    });
+
+    return {
+        title: primary,
+        subtitle: parts.join(', '),
+        lat: parseFloat(item.lat),
+        lon: parseFloat(item.lon),
+        addresstype: item.addresstype || '',
+        importance: Number(item.importance || 0)
+    };
+}
+
+async function searchLocations(query) {
+    if (activeSearchAbortController) {
+        activeSearchAbortController.abort();
+    }
+    activeSearchAbortController = new AbortController();
+
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&accept-language=tr&limit=8`;
+    const res = await fetch(url, {
+        signal: activeSearchAbortController.signal,
+        headers: {
+            'Accept': 'application/json'
+        }
+    });
+
+    if (!res.ok) {
+        throw new Error('Konum servisine şu an ulaşılamıyor. Lütfen tekrar deneyin.');
+    }
+
+    const raw = await res.json();
+    const valid = raw.filter(isValidPlaceResult).map(formatNominatimPlace);
+
+    // Aynı başlık+altbaşlık tekrarlarını temizle
+    const unique = [];
+    const seen = new Set();
+    for (const loc of valid) {
+        const key = `${loc.title}|${loc.subtitle}`.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            unique.push(loc);
+        }
+    }
+    return unique;
+}
+
+async function fetchAndShowSuggestions(query) {
     try {
-        const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=tr&format=json`;
-        const geoRes = await fetch(geoUrl);
-        const geoData = await geoRes.json();
+        const results = await searchLocations(query);
+        renderSuggestions(results);
+    } catch (err) {
+        if (err.name !== 'AbortError') {
+            hideSuggestions();
+        }
+    }
+}
 
-        if (!geoData.results || geoData.results.length === 0) throw new Error('Şehir bulunamadı');
+function renderSuggestions(results, headerText = '') {
+    searchSuggestions.innerHTML = '';
 
-        const { latitude, longitude, name, country } = geoData.results[0];
-        await fetchWeatherData(latitude, longitude, name, country);
+    if (!results || results.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'suggestion-empty';
+        empty.textContent = 'Geçerli bir il, ilçe veya mahalle bulunamadı.';
+        searchSuggestions.appendChild(empty);
+        searchSuggestions.classList.remove('hidden');
+        return;
+    }
+
+    if (headerText) {
+        const header = document.createElement('div');
+        header.className = 'suggestion-empty';
+        header.style.color = '#93c5fd';
+        header.textContent = headerText;
+        searchSuggestions.appendChild(header);
+    }
+
+    results.slice(0, 6).forEach((loc) => {
+        const item = document.createElement('div');
+        item.className = 'suggestion-item';
+        item.setAttribute('role', 'option');
+
+        const main = document.createElement('div');
+        main.className = 'suggestion-main';
+        main.textContent = loc.title;
+
+        const sub = document.createElement('div');
+        sub.className = 'suggestion-sub';
+        sub.textContent = loc.subtitle || 'Konum';
+
+        item.appendChild(main);
+        item.appendChild(sub);
+
+        item.addEventListener('click', () => {
+            cityInput.value = loc.subtitle ? `${loc.title}, ${loc.subtitle.split(',')[0]}` : loc.title;
+            hideSuggestions();
+            selectLocation(loc);
+        });
+
+        searchSuggestions.appendChild(item);
+    });
+
+    searchSuggestions.classList.remove('hidden');
+}
+
+function hideSuggestions() {
+    searchSuggestions.classList.add('hidden');
+}
+
+async function selectLocation(loc) {
+    showLoading(true);
+    try {
+        await fetchWeatherData(loc.lat, loc.lon, loc.title, loc.subtitle);
     } catch (error) {
         showError(error.message);
     } finally {
@@ -96,9 +272,48 @@ async function handleSearch(city) {
     }
 }
 
+async function handleSearch(query) {
+    if (!isValidSearchText(query)) {
+        showError('Lütfen en az 2 harfli geçerli bir il, ilçe veya mahalle adı girin.');
+        return;
+    }
+
+    showLoading(true);
+    try {
+        const results = await searchLocations(query);
+
+        if (results.length === 0) {
+            throw new Error('Konum bulunamadı. Lütfen geçerli bir il, ilçe veya mahalle adı girin.');
+        }
+
+        const top = results[0];
+        const queryWords = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const isMajorOrMultiWord =
+            queryWords.length >= 2 ||
+            ['city', 'town', 'province', 'state', 'country', 'suburb', 'quarter', 'neighbourhood', 'district', 'county', 'municipality'].includes(top.addresstype) ||
+            top.importance >= 0.3;
+
+        // Eğer tek kelimelik çok düşük öneme sahip (ör. küçük bir köy/mezra) bir eşleşme ise
+        // kullanıcıyı yanıltmamak için doğrudan yüklemek yerine seçim listesi sunuyoruz.
+        if (!isMajorOrMultiWord) {
+            showLoading(false);
+            renderSuggestions(results, 'Tam eşleşme bulunamadı. Aradığınız konum bunlardan biri mi?');
+            return;
+        }
+
+        await fetchWeatherData(top.lat, top.lon, top.title, top.subtitle);
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            showError(error.message);
+        }
+    } finally {
+        showLoading(false);
+    }
+}
+
 async function handleLocationSearch() {
     if (!navigator.geolocation) {
-        showError("Tarayıcınız konum özelliğini desteklemiyor.");
+        showError('Tarayıcınız konum özelliğini desteklemiyor.');
         return;
     }
 
@@ -106,89 +321,162 @@ async function handleLocationSearch() {
     navigator.geolocation.getCurrentPosition(
         async (position) => {
             const { latitude, longitude } = position.coords;
-            // Koordinatlarımı alıp hava durumu listesinde şimdilik 'Konumunuz' adıyla getiriyorum
-            await fetchWeatherData(latitude, longitude, "Konumunuz", "");
+            try {
+                let title = 'Konumunuz';
+                let subtitle = '';
+
+                try {
+                    const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=jsonv2&addressdetails=1&accept-language=tr`;
+                    const revRes = await fetch(revUrl, { headers: { 'Accept': 'application/json' } });
+                    if (revRes.ok) {
+                        const revData = await revRes.json();
+                        const addr = revData.address || {};
+                        title = addr.neighbourhood || addr.suburb || addr.quarter || addr.village || addr.town || addr.city_district || addr.city || 'Konumunuz';
+                        const district = addr.town || addr.city_district || addr.county || addr.district;
+                        const city = addr.province || addr.state || addr.city;
+                        const country = addr.country;
+                        const parts = [];
+                        [district, city, country].forEach((p) => {
+                            if (p && p.toLowerCase() !== title.toLowerCase() && !parts.some(x => x.toLowerCase() === p.toLowerCase())) {
+                                parts.push(p);
+                            }
+                        });
+                        subtitle = parts.join(', ');
+                    }
+                } catch (revErr) {
+                    console.warn('Reverse geocoding failed, using coordinates:', revErr);
+                }
+
+                await fetchWeatherData(latitude, longitude, title, subtitle);
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                showLoading(false);
+            }
         },
         (error) => {
             showLoading(false);
-            showError("Konum alınamadı: " + error.message);
+            showError('Konum alınamadı: ' + error.message);
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 60000
         }
     );
 }
 
-async function fetchWeatherData(lat, lon, city, country) {
-    currentCityName = city; // Şehrimi favorilerime eklenebilmesi için değişkenime aktarıyorum
-    try {
-        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto`;
-        const weatherRes = await fetch(weatherUrl);
-        const weatherData = await weatherRes.json();
+async function fetchWeatherData(lat, lon, title, subtitle) {
+    currentLocation = { title, subtitle, lat, lon };
 
-        currentCityTimeZone = weatherData.timezone; // Saatimi otomatik ayarlayabilmek için saat dilimi bilgisini saklıyorum
-        updateUI(city, country, weatherData.current, weatherData.daily);
-        updateForecast(weatherData.daily);
-        updateFavoriteBtnState();
-        startLiveClock();
-    } catch (error) {
-        showError(error.message);
+    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+        + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,precipitation,is_day`
+        + `&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day`
+        + `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,sunrise,sunset,uv_index_max`
+        + `&models=best_match&timezone=auto&forecast_days=7`;
+
+    const weatherRes = await fetch(weatherUrl);
+    if (!weatherRes.ok) {
+        throw new Error('Hava durumu verisi alınamadı.');
     }
+    const weatherData = await weatherRes.json();
+
+    currentCityTimeZone = weatherData.timezone;
+    const currentHourIndex = findCurrentHourIndex(weatherData.hourly, weatherData.current.time);
+
+    updateUI(title, subtitle, weatherData.current, weatherData.daily, weatherData.hourly, currentHourIndex);
+    updateHourlyForecast(weatherData.hourly, currentHourIndex);
+    updateForecast(weatherData.daily);
+    updateFavoriteBtnState();
+    startLiveClock();
 }
 
-function updateUI(city, country, current, daily) {
-    const date = new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+function findCurrentHourIndex(hourly, currentTimeStr) {
+    if (!hourly || !hourly.time || hourly.time.length === 0) return 0;
+    if (!currentTimeStr) return 0;
+
+    // Open-Meteo current.time formatı "2026-12-07T23:45", hourly.time formatı "2026-12-07T23:00"
+    const currentHourPrefix = currentTimeStr.slice(0, 13); // "YYYY-MM-DDTHH"
+    const idx = hourly.time.findIndex(t => t.startsWith(currentHourPrefix));
+    return idx >= 0 ? idx : 0;
+}
+
+function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
+    const timeZoneOpt = currentCityTimeZone ? { timeZone: currentCityTimeZone } : {};
+    const date = new Date().toLocaleDateString('tr-TR', {
+        ...timeZoneOpt,
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
     const weatherCondition = weatherCodes[current.weather_code] || 'Bilinmiyor';
 
-    // Gün doğumu ve gün batımı saatlerimi işlemek üzere ayrıştırıyorum
-    let sunriseStr = "Bilinmiyor";
-    let sunsetStr = "Bilinmiyor";
+    let sunriseStr = 'Bilinmiyor';
+    let sunsetStr = 'Bilinmiyor';
     if (daily && daily.sunrise && daily.sunset) {
-        // Gelen uzun tarih metninden sadece saat ve dakika kısmını alıyorum
-        const sr = new Date(daily.sunrise[0]);
-        const ss = new Date(daily.sunset[0]);
-        sunriseStr = sr.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-        sunsetStr = ss.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        sunriseStr = daily.sunrise[0].slice(11, 16);
+        sunsetStr = daily.sunset[0].slice(11, 16);
     }
 
-    // Arka planımı geçerli vakte ve havaya göre güncelliyorum
     updateBackground(current.weather_code, current.wind_speed_10m, current.is_day);
 
     const pressure = current.surface_pressure || 1010;
-    let fishingText = "Hava balık tutmak için ortalama";
-    let fishingQuality = "Ortalama";
+    let fishingText = 'Hava balık tutmak için ortalama';
+    let fishingQuality = 'Ortalama';
     if (pressure >= 1015) {
-        fishingText = "Hava balık tutmak için mükemmel";
-        fishingQuality = "Mükemmel";
+        fishingText = 'Hava balık tutmak için mükemmel';
+        fishingQuality = 'Mükemmel';
     } else if (pressure < 1005) {
-        fishingText = "Hava balık tutmak için kötü";
-        fishingQuality = "Kötü";
+        fishingText = 'Hava balık tutmak için kötü';
+        fishingQuality = 'Kötü';
     }
+
+    const precipProb = (hourly && hourly.precipitation_probability && hourly.precipitation_probability[currentHourIndex] !== undefined)
+        ? hourly.precipitation_probability[currentHourIndex]
+        : 0;
+    const uvMax = (daily && daily.uv_index_max && daily.uv_index_max[0] !== undefined)
+        ? Math.round(daily.uv_index_max[0])
+        : '-';
+    const feelsLike = Math.round(current.apparent_temperature);
 
     weatherContent.innerHTML = `
         <div class="fade-in">
-            <h2 class="city-name">${city} ${country ? ', ' + country : ''}</h2>
+            <h2 class="city-name">${escapeHtml(title)}</h2>
+            ${subtitle ? `<p class="location-subtitle">${escapeHtml(subtitle)}</p>` : ''}
             <p class="date">${date}</p>
             <p class="local-time" id="localTime">Yükleniyor...</p>
-            
+
             <div class="temperature-container">
                 <div class="temp">${Math.round(current.temperature_2m)}°</div>
                 <div class="condition">${weatherCondition}</div>
+                <div class="feels-like-pill">Hissedilen: <strong>${feelsLike}°</strong></div>
             </div>
 
             <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Hissedilen</span>
+                    <span class="detail-value">${feelsLike}°</span>
+                </div>
                 <div class="detail-item">
                     <span class="detail-label">Nem</span>
                     <span class="detail-value">%${current.relative_humidity_2m}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Rüzgar</span>
-                    <span class="detail-value">${current.wind_speed_10m} km/s</span>
+                    <span class="detail-value">${Math.round(current.wind_speed_10m)} km/s</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Yağış İhtimali</span>
+                    <span class="detail-value">%${precipProb}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Basınç</span>
                     <span class="detail-value">${Math.round(pressure)} hPa</span>
                 </div>
-                <div class="detail-item tooltip-container" title="${fishingText}">
-                    <span class="detail-label">Balık 🎣</span>
-                    <span class="detail-value fishing-status ${fishingQuality === 'Mükemmel' ? 'excellent' : (fishingQuality === 'Kötü' ? 'bad' : 'average')}">${fishingQuality}</span>
+                <div class="detail-item">
+                    <span class="detail-label">UV İndeksi</span>
+                    <span class="detail-value">${uvMax}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Gün Doğumu 🌅</span>
@@ -198,22 +486,61 @@ function updateUI(city, country, current, daily) {
                     <span class="detail-label">Gün Batımı 🌇</span>
                     <span class="detail-value">${sunsetStr}</span>
                 </div>
+                <div class="detail-item tooltip-container" title="${fishingText}" style="grid-column: span 2;">
+                    <span class="detail-label">Balık Durumu 🎣</span>
+                    <span class="detail-value fishing-status ${fishingQuality === 'Mükemmel' ? 'excellent' : (fishingQuality === 'Kötü' ? 'bad' : 'average')}">${fishingQuality}</span>
+                </div>
             </div>
         </div>
     `;
+    hourlySection.classList.remove('hidden');
     forecastSection.classList.remove('hidden');
+}
+
+function updateHourlyForecast(hourly, startIndex) {
+    hourlyContainer.innerHTML = '';
+    if (!hourly || !hourly.time) return;
+
+    const endIndex = Math.min(startIndex + 24, hourly.time.length);
+    for (let i = startIndex; i < endIndex; i++) {
+        const isNow = i === startIndex;
+        const timeLabel = isNow ? 'Şimdi' : hourly.time[i].slice(11, 16);
+        const temp = Math.round(hourly.temperature_2m[i]);
+        const feels = Math.round(hourly.apparent_temperature[i]);
+        const precipProb = hourly.precipitation_probability ? hourly.precipitation_probability[i] : 0;
+        const code = hourly.weather_code[i];
+        const isDay = hourly.is_day ? hourly.is_day[i] : 1;
+        const icon = getWeatherIcon(code, isDay);
+
+        const card = document.createElement('div');
+        card.className = `hourly-card${isNow ? ' now' : ''}`;
+        card.innerHTML = `
+            <div class="hourly-time">${timeLabel}</div>
+            <div class="hourly-icon">${icon}</div>
+            <div class="hourly-temp">${temp}°</div>
+            <div class="hourly-feels">Hiss. ${feels}°</div>
+            <div class="hourly-precip">💧 %${precipProb ?? 0}</div>
+        `;
+        hourlyContainer.appendChild(card);
+    }
 }
 
 function updateForecast(daily) {
     forecastContainer.innerHTML = '';
+    if (!daily || !daily.time) return;
 
-    // Haftalık tahmin için API'den gelen günlük verileri parçalıyorum
-    for (let i = 0; i < 7; i++) {
-        const dateStr = new Date(daily.time[i]).toLocaleDateString('tr-TR', { weekday: 'short' });
+    for (let i = 0; i < daily.time.length; i++) {
+        const [y, m, d] = daily.time[i].split('-').map(Number);
+        const dateObj = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+        const dateStr = i === 0
+            ? 'Bugün'
+            : dateObj.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: 'UTC' });
+
         const maxTemp = Math.round(daily.temperature_2m_max[i]);
         const minTemp = Math.round(daily.temperature_2m_min[i]);
+        const precipMax = daily.precipitation_probability_max ? (daily.precipitation_probability_max[i] ?? 0) : 0;
         const code = daily.weather_code[i];
-        const icon = weatherIcons[code] || '❓';
+        const icon = getWeatherIcon(code, 1);
 
         const card = document.createElement('div');
         card.className = 'forecast-card';
@@ -221,20 +548,53 @@ function updateForecast(daily) {
             <div class="forecast-day">${dateStr}</div>
             <div class="forecast-icon">${icon}</div>
             <div class="forecast-temp">${maxTemp}° <span>${minTemp}°</span></div>
+            <div class="forecast-precip">💧 %${precipMax}</div>
         `;
         forecastContainer.appendChild(card);
     }
 }
 
-// Favori şehir yönetimimi sağlayan fonksiyonlarımı tanımlıyorum
-function toggleFavorite() {
-    if (!currentCityName) return;
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 
-    let favorites = JSON.parse(localStorage.getItem('weatherFavorites')) || [];
-    const index = favorites.indexOf(currentCityName);
+// Favori konum yönetimi (eski string kayıtlarla da uyumlu)
+function getFavoritesList() {
+    try {
+        return JSON.parse(localStorage.getItem('weatherFavorites')) || [];
+    } catch {
+        return [];
+    }
+}
+
+function getLocationKey(loc) {
+    if (!loc) return '';
+    return `${loc.title}|${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`;
+}
+
+function toggleFavorite() {
+    if (!currentLocation) return;
+
+    let favorites = getFavoritesList();
+    const key = getLocationKey(currentLocation);
+    const index = favorites.findIndex(fav =>
+        typeof fav === 'string'
+            ? fav.toLowerCase() === currentLocation.title.toLowerCase()
+            : fav.key === key
+    );
 
     if (index === -1) {
-        favorites.push(currentCityName);
+        favorites.push({
+            key,
+            title: currentLocation.title,
+            subtitle: currentLocation.subtitle,
+            lat: currentLocation.lat,
+            lon: currentLocation.lon
+        });
         showToast('Favorilere eklendi');
     } else {
         favorites.splice(index, 1);
@@ -247,16 +607,22 @@ function toggleFavorite() {
 }
 
 function loadFavorites() {
-    const favorites = JSON.parse(localStorage.getItem('weatherFavorites')) || [];
+    const favorites = getFavoritesList();
     favoritesBar.innerHTML = '';
 
     if (favorites.length > 0) {
         favoritesBar.classList.remove('hidden');
-        favorites.forEach(city => {
+        favorites.forEach(fav => {
             const chip = document.createElement('div');
             chip.className = 'favorite-chip';
-            chip.innerText = city;
-            chip.onclick = () => handleSearch(city);
+            if (typeof fav === 'string') {
+                chip.textContent = fav;
+                chip.onclick = () => handleSearch(fav);
+            } else {
+                chip.textContent = fav.title;
+                chip.title = fav.subtitle || fav.title;
+                chip.onclick = () => selectLocation(fav);
+            }
             favoritesBar.appendChild(chip);
         });
     } else {
@@ -265,12 +631,15 @@ function loadFavorites() {
 }
 
 function updateFavoriteBtnState() {
-    const favorites = JSON.parse(localStorage.getItem('weatherFavorites')) || [];
-    if (favorites.includes(currentCityName)) {
-        favoriteBtn.querySelector('svg').setAttribute('fill', 'currentColor');
-    } else {
-        favoriteBtn.querySelector('svg').setAttribute('fill', 'none');
-    }
+    if (!currentLocation) return;
+    const favorites = getFavoritesList();
+    const key = getLocationKey(currentLocation);
+    const isFav = favorites.some(fav =>
+        typeof fav === 'string'
+            ? fav.toLowerCase() === currentLocation.title.toLowerCase()
+            : fav.key === key
+    );
+    favoriteBtn.querySelector('svg').setAttribute('fill', isFav ? 'currentColor' : 'none');
 }
 
 function showToast(msg) {
@@ -279,10 +648,10 @@ function showToast(msg) {
     toast.innerText = msg;
     toast.classList.remove('hidden');
     toast.classList.add('show');
-    
+
     setTimeout(() => {
         toast.classList.remove('show');
-        setTimeout(() => toast.classList.add('hidden'), 300); // Kaybolma animasyonunun bitmesini bekliyorum
+        setTimeout(() => toast.classList.add('hidden'), 300);
     }, 3000);
 }
 
@@ -304,14 +673,14 @@ function updateClockDisplay() {
             minute: '2-digit',
             second: '2-digit'
         });
-        timeEl.innerText = "Yerel Saat: " + timeStr;
+        timeEl.innerText = 'Yerel Saat: ' + timeStr;
     } catch (e) {
-        console.error("Timezone error:", e);
-        timeEl.innerText = "Yerel Saat: " + new Date().toLocaleTimeString('tr-TR');
+        console.error('Timezone error:', e);
+        timeEl.innerText = 'Yerel Saat: ' + new Date().toLocaleTimeString('tr-TR');
     }
 }
 
-// Canvas animasyonlarım için gerekli global değişkenlerimi tanımlıyorum
+// Canvas animasyonları
 let animationId;
 let particlesArray = [];
 let weatherType = 'clear';
@@ -320,19 +689,16 @@ let isDayTime = 1;
 
 function updateBackground(code, windSpeed, isDay) {
     const bgContainer = document.getElementById('bgContainer');
-
-    // Önceki arka plan sınıflarımı tamamen sıfırlıyorum
     bgContainer.className = 'background-container';
 
-    // Eski veri durumunda bilgi gelmezse varsayılan olarak havayı gündüz kabul ediyorum
     isDayTime = (isDay === undefined) ? 1 : isDay;
 
     let type = 'clear';
     if (code >= 0 && code <= 1) type = 'clear';
     else if (code >= 2 && code <= 3) type = 'cloudy';
     else if ([45, 48].includes(code)) type = 'cloudy';
-    else if ([51, 53, 56, 61, 63, 66, 80].includes(code)) type = 'rain'; // Hafif veya orta yağmurlu durumları belirliyorum
-    else if ([55, 57, 65, 67, 81, 82, 95, 96, 99].includes(code)) type = 'heavy_rain'; // Şiddetli fırtınamsı yağışlarımı belirtiyorum
+    else if ([51, 53, 56, 61, 63, 66, 80].includes(code)) type = 'rain';
+    else if ([55, 57, 65, 67, 81, 82, 95, 96, 99].includes(code)) type = 'heavy_rain';
     else if ([71, 73, 75, 77, 85, 86].includes(code)) type = 'snow';
 
     bgContainer.classList.add('weather-bg', type);
@@ -355,40 +721,22 @@ function initCanvas() {
 
     particlesArray = [];
 
-    // Katmanlı paralaks animasyon motorumu kuruyorum
-    let numberOfParticles = 0;
-    if (weatherType === 'rain') numberOfParticles = 200; // Optimize edilmiş damla sayımı atıyorum
-    else if (weatherType === 'snow') numberOfParticles = 300; // Yoğun kar efektimi yüklüyorum
-    else if (weatherType === 'cloudy') numberOfParticles = 20; // Çoklu bulut animasyonumu tanımlıyorum
-    else if (weatherType === 'clear') numberOfParticles = 1; // Ekrana tek bir güneş ya da ay çizdiriyorum
-
-    if (isDayTime === 0 && weatherType === 'clear') {
-        numberOfParticles += 100; // Karanlıktaki yıldızlarımı oluşturuyorum
-    }
-
-    if (isWindy) numberOfParticles += 40;
-
-    let pCount = 0;
-
-    // Ekranda oluşturabileceğim hava partiküllerimin sayısını belirliyorum
     let weatherParticleCount = 1;
     if (weatherType === 'cloudy') weatherParticleCount = 20;
     else if (weatherType === 'rain') weatherParticleCount = 200;
-    else if (weatherType === 'heavy_rain') weatherParticleCount = 350; // Kasma yapmasını önleyerek sağanağı artırıyorum
+    else if (weatherType === 'heavy_rain') weatherParticleCount = 350;
     else if (weatherType === 'snow') weatherParticleCount = 300;
 
     for (let i = 0; i < weatherParticleCount; i++) {
         particlesArray.push(new Particle(canvas, weatherType));
     }
 
-    // Gece hava açıksa arkaya yıldızlarımı diziyorum
     if (isDayTime === 0 && weatherType === 'clear') {
         for (let i = 0; i < 100; i++) {
             particlesArray.push(new Particle(canvas, 'star'));
         }
     }
 
-    // Rüzgarlıysa rüzgar partiküllerimi çizdiriyorum
     if (isWindy) {
         for (let i = 0; i < 40; i++) {
             particlesArray.push(new Particle(canvas, 'wind'));
@@ -409,21 +757,19 @@ class Particle {
     reset() {
         this.x = Math.random() * this.canvas.width;
         this.y = Math.random() * this.canvas.height;
-
-        // Üç boyutlu derinlik hissi katmak için z-indeksini hesaplıyorum
         this.z = Math.random() * 0.8 + 0.2;
 
         if (this.type === 'rain' || this.type === 'heavy_rain') {
-            let isHeavy = this.type === 'heavy_rain';
-            let speedMult = isHeavy ? 2.5 : 1; // Kasırgada damla hızımı artırıyorum
-            let lengthMult = isHeavy ? 2.5 : 1.5; // Kasırgada damlaların düşüş çizgisini uzatıyorum
+            const isHeavy = this.type === 'heavy_rain';
+            const speedMult = isHeavy ? 2.5 : 1;
+            const lengthMult = isHeavy ? 2.5 : 1.5;
 
             this.y = Math.random() * -this.canvas.height;
             this.speedY = (Math.random() * 10 + 10) * this.z * speedMult;
-            this.speedX = (isHeavy ? 5 : 3) * this.z; // Rüzgar esiş açımı simüle ediyorum
+            this.speedX = (isHeavy ? 5 : 3) * this.z;
             this.length = (Math.random() * 20 + 10) * this.z * lengthMult;
             this.thickness = (Math.random() * 2 + 1) * this.z * (isHeavy ? 1.5 : 1);
-            this.opacity = Math.random() * 0.5 + (isHeavy ? 0.3 : 0.2); // Suyu daha doygun görünür yapıyorum
+            this.opacity = Math.random() * 0.5 + (isHeavy ? 0.3 : 0.2);
         } else if (this.type === 'snow') {
             this.y = Math.random() * -this.canvas.height;
             this.speedY = (Math.random() * 3 + 1) * this.z;
@@ -443,11 +789,10 @@ class Particle {
             this.speedX = (Math.random() * 0.5 + 0.1) * this.z;
             this.speedY = 0;
             this.opacity = this.z * 0.15;
-            this.y = Math.random() * (this.canvas.height / 2); // Bulutları gökyüzünün üst kısmında topluyorum
+            this.y = Math.random() * (this.canvas.height / 2);
         } else if (this.type === 'clear') {
             this.x = this.canvas.width - 150;
             this.y = 150;
-            // Saatime göre güneşimi veya ayımı hazırlıyorum
             this.size = isDayTime ? 80 : 60;
             this.angle = 0;
         } else if (this.type === 'star') {
@@ -455,7 +800,7 @@ class Particle {
             this.y = Math.random() * this.canvas.height;
             this.size = Math.random() * 1.5;
             this.opacity = Math.random();
-            this.speedX = (Math.random() * 0.02) - 0.01; // Parlaklığımı değiştirerek yıldızlarıma parıltı kazandırıyorum
+            this.speedX = (Math.random() * 0.02) - 0.01;
         }
     }
 
@@ -497,7 +842,6 @@ class Particle {
 
     draw(ctx) {
         if (this.type === 'rain' || this.type === 'heavy_rain') {
-            // Cam damla hissi için şeffaflık veriyorum
             ctx.beginPath();
             ctx.moveTo(this.x, this.y);
             ctx.lineTo(this.x + this.speedX, this.y + this.length);
@@ -507,7 +851,7 @@ class Particle {
             ctx.shadowBlur = 4 * this.z;
             ctx.shadowColor = 'rgba(180, 220, 255, 0.8)';
             ctx.stroke();
-            ctx.shadowBlur = 0; // Ayarlarımı geri sıfırlıyorum
+            ctx.shadowBlur = 0;
         } else if (this.type === 'snow') {
             ctx.beginPath();
             ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -524,17 +868,13 @@ class Particle {
             ctx.lineWidth = this.z * 2;
             ctx.stroke();
         } else if (this.type === 'cloudy') {
-            let gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
+            const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
             gradient.addColorStop(0, `rgba(255,255,255,${this.opacity})`);
             gradient.addColorStop(1, `rgba(255,255,255,0)`);
 
             ctx.beginPath();
             ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
             ctx.fillStyle = gradient;
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
             ctx.fill();
         } else if (this.type === 'clear') {
             if (isDayTime) {
@@ -560,7 +900,6 @@ class Particle {
                 ctx.fill();
                 ctx.shadowBlur = 0;
             } else {
-                // Gökyüzüme hilal şeklinde ayımı çiziyorum
                 ctx.save();
                 ctx.translate(this.x, this.y);
                 ctx.beginPath();
@@ -570,10 +909,8 @@ class Particle {
                 ctx.shadowColor = '#f6f1d5';
                 ctx.fill();
 
-                // Ayımın üstüne gece rengimde bir daire kapatarak ona hilal şekli kazandırıyorum
                 ctx.beginPath();
                 ctx.arc(-this.size * 0.3, -this.size * 0.3, this.size * 1.1, 0, Math.PI * 2);
-                // Gece arka planıma uyumlu bir renk vererek kesilmiş kısımları sahte bir şekilde saklıyorum
                 ctx.fillStyle = '#050a24';
                 ctx.shadowBlur = 0;
                 ctx.fill();
@@ -594,21 +931,18 @@ function animate(canvas, ctx) {
         particlesArray[i].draw(ctx);
     }
 
-    // Fırtınam varsa havaya şimşek efekti çakıyorum
     if (weatherType === 'heavy_rain') {
-        let now = Date.now();
-        // Belirli saniye aralıklarıyla parlaklığı aniden artırıyorum
+        const now = Date.now();
         if (now - lastFlashTime > Math.random() * 5000 + 3000) {
             flashOpacity = 0.8;
-            lastFlashTime = now + (Math.random() * 2000); // Şimşeklerimin üst üste binmesini engelleyecek offset veriyorum
+            lastFlashTime = now + (Math.random() * 2000);
         }
 
         if (flashOpacity > 0) {
             ctx.fillStyle = `rgba(255, 255, 255, ${flashOpacity})`;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            flashOpacity -= 0.05; // Şimşeğimi aniden söndürüp gizemi koruyorum 
+            flashOpacity -= 0.05;
 
-            // Bazen şimşeği titreterek estetiğini artırıyorum
             if (flashOpacity < 0.3 && flashOpacity > 0.25 && Math.random() > 0.4) {
                 flashOpacity += 0.4;
             }
@@ -622,21 +956,22 @@ window.addEventListener('resize', () => {
     initCanvas();
 });
 
-// İlk yükleme ekranı boş kalmasın diye varsayılan olarak güneşli bulutsuz animasyonumu çalıştırıyorum
 updateBackground(1, 0, 1);
 
 function showError(message) {
     weatherContent.innerHTML = `
-        <div class="fade-in" style="color: #ff6b6b; margin-top: 20px;">
-            <p>😕 ${message}</p>
+        <div class="fade-in" style="color: #fca5a5; margin-top: 16px; line-height: 1.5;">
+            <p>😕 ${escapeHtml(message)}</p>
         </div>
     `;
+    hourlySection.classList.add('hidden');
     forecastSection.classList.add('hidden');
 }
 
 function showLoading(isLoading) {
     if (isLoading) {
         weatherContent.classList.add('hidden');
+        hourlySection.classList.add('hidden');
         forecastSection.classList.add('hidden');
         loadingSpinner.classList.remove('hidden');
     } else {

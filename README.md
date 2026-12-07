@@ -1,32 +1,47 @@
 # WeatherApp
 
-WeatherApp is a minimalist Progressive Web App (PWA) designed to present real-time meteorological data with dynamic, physics-inspired visuals instead of static weather icons. Built with vanilla HTML5, CSS3, and JavaScript, it connects directly to the Open-Meteo API for current conditions, hourly breakdowns, and 7-day forecasts without needing any API keys or backend servers. The goal was to create a fast, lightweight weather tool that feels responsive on both desktop and mobile devices while adapting its entire visual atmosphere to the actual weather outside.
+**WeatherApp**, anlık hava durumu, saatlik tahminler ve 7 günlük öngörüleri dinamik HTML5 Canvas animasyonlarıyla sunan hafif bir Progressive Web App (PWA) uygulamasıdır. Vanilla HTML5, CSS3 ve JavaScript ile geliştirilmiştir; herhangi bir API anahtarı veya backend sunucusu gerektirmez.
 
-Under the hood, the application maps WMO weather codes into custom HTML5 Canvas particle simulations—rendering falling rain, fluttering snow, drifting fog layers, and wind vectors—layered behind a translucent glassmorphism interface. It also supports city search, browser GPS geolocation, localStorage-backed favorite cities, and offline asset caching through a Service Worker (`sw.js`) and Web App Manifest (`manifest.json`).
-
-Live Demo: https://havadurumuemre.netlify.app/
+Canlı Demo: https://havadurumuemre.netlify.app/
 
 ---
 
-## Technical Overview
+## Son Güncellemeler
 
-- **Data Source & Mapping (`script.js`):** Queries the Open-Meteo REST API, translates WMO weather codes into Turkish weather descriptions, and drives both the forecast cards and the background Canvas animation engine.
-- **Rendering & Styling (`index.html`, `style.css`):** Uses a responsive glassmorphism layout layered over a full-viewport `<canvas>` element.
-- **PWA Support (`manifest.json`, `sw.js`):** Enables installation on mobile and desktop browsers with cached static assets for quick startup.
-- **How to Run:** Clone `https://github.com/EmreOuzouns/WeatherApp.git` and open `index.html` in any modern browser or serve it via a static host.
-
----
-
-## Interface & Previews
-
-The interface displays the current temperature and condition summary over a live animated sky canvas, followed by hourly and 7-day forecast panels and quick-access favorite cities.
-
-<img width="1918" height="1001" alt="WeatherApp Preview 1" src="https://github.com/user-attachments/assets/0306837b-ae7c-4c85-a989-bd1769ef6969" />
-<img width="1901" height="1002" alt="WeatherApp Preview 2" src="https://github.com/user-attachments/assets/22caca35-2e6f-40fd-a605-0870b35f589a" />
-<img width="1905" height="1008" alt="WeatherApp Preview 3" src="https://github.com/user-attachments/assets/f6b6fba7-4e1d-48a3-b6af-d6deeb671411" />
+- **Marka ve Arayüz:** Uygulama adı `WeatherApp` olarak güncellendi ve üst bilgi çubuğuna aktif tahmin modeli rozeti (`ECMWF / ICON`) eklendi.
+- **Mobil Uyumluluk:** Telefon ekranları (`<= 480px`) için duyarlı (responsive) düzen eklendi; arama kutusu, dokunmatik butonlar, yatay kaydırmalı kartlar ve `100dvh` görünüm optimize edildi.
+- **Akıllı Konum Doğrulama ve Mahalle Bazlı Arama:**
+  - OpenStreetMap **Nominatim** altyapısı ile il, ilçe ve mahalle düzeyinde arama (ör. *İzmit Hacıhızır Mahallesi*) ve canlı otomatik tamamlama önerileri eklendi.
+  - Geçersiz veya belirsiz aramalarda (ör. yalnızca 1-2 karakter, alakasız metin veya düşük öneme sahip köy eşleşmeleri) rastgele konum açmak yerine doğrulama/seçim listesi sunulur.
+  - **Konumumu Bul** özelliği yüksek doğruluklu GPS (`enableHighAccuracy`) ve ters konum çözümleme (reverse geocoding) ile bulunduğunuz mahalleyi otomatik algılar.
+- **Saatlik Tahmin ve Detaylı Veriler:**
+  - Önümüzdeki **24 saatlik** dönem için 1 saatlik aralıklarla sıcaklık, **hissedilen sıcaklık**, yağış ihtimali ve gece/gündüz ikonları eklendi.
+  - Güncel görünümde hissedilen sıcaklık, yağış ihtimali ve UV indeksi gösterilir.
 
 ---
 
-## License
+## Hava Durumu Doğruluğu ve Hata Payı
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+WeatherApp, ücretsiz ve açık kaynaklı meteoroloji kaynakları arasında en düşük hata payına sahip modellerden yararlanmak için Open-Meteo'nun `models=best_match` seçeneğini kullanır. Türkiye koordinatlarında bu yapı ağırlıklı olarak **ECMWF IFS (~9 km)** ve **DWD ICON-EU (~6.5 km)** sayısal hava tahmin (NWP) modellerini harmanlar ve koordinatın rakım bilgisini hesaba katar.
+
+Bununla birlikte her meteoroloji modelinde doğası gereği belirli hata payları bulunabilir:
+
+1. **Izgara (Grid) Çözünürlüğü (~6.5 – 9 km):** Modeller yeryüzünü belirli büyüklükte karelere bölerek hesaplama yapar. Aynı kare içinde kalan vadi, tepe, sahil şeridi veya yoğun yapılaşmış şehir merkezleri (kentsel ısı adası) arasında mikro iklim kaynaklı 1–3 °C farklar oluşabilir.
+2. **Ani ve Yerel Yağışlar (Konvektif Olaylar):** Özellikle yaz aylarındaki ani sağanaklar veya yerel gök gürültülü fırtınalar küçük ölçekli atmosfer hareketlerine bağlıdır. Modeller bu yağışların saatini 1–2 saat kaydırabilir ya da birkaç kilometre ötede tahmin edebilir.
+3. **Model Güncelleme Periyotları:** Küresel ve bölgesel modeller genellikle 6 saatte bir güncellenir. İki güncelleme arasında gelişen ani basınç veya rüzgâr değişimleri bir sonraki çalıştırmaya kadar anlık verilere tam yansımayabilir.
+4. **Hissedilen Sıcaklık ve Rüzgâr:** Hissedilen sıcaklık; hava sıcaklığı, nem, rüzgâr hızı ve güneş radyasyonunun birleşiminden hesaplanır. Rüzgârdan korunaklı bir sokak ile açık bir alan arasında hissedilen sıcaklık farklılık gösterebilir.
+5. **Saatlik vs. 15/30 Dakikalık Veri:** Türkiye üzerinde açık modellerde doğrudan 15–30 dakikalık yerel radar verisi üretilmediği için alt-saatlik değerler ara değer hesaplaması (interpolasyon) niteliğindedir. Bu nedenle uygulamada modelin kendi gerçek çözünürlüğü olan **1 saatlik** tahminler gösterilir.
+
+---
+
+## Teknik Yapı
+
+- **Veri ve Konum (`script.js`):** Konum arama ve ters konum çözümleme için OpenStreetMap Nominatim API; anlık, saatlik ve 7 günlük meteorolojik veriler için Open-Meteo Forecast API (`best_match`) kullanılır.
+- **Arayüz ve Stil (`index.html`, `style.css`):** Tam ekran `<canvas>` hava durumu partikül motoru üzerine kurulu mobil uyumlu glassmorphism arayüz.
+- **PWA Desteği (`manifest.json`, `sw.js`):** Çevrimdışı önbellekleme ve mobil/masaüstü cihazlara uygulama olarak yüklenebilme desteği.
+
+---
+
+## Lisans
+
+Bu proje MIT Lisansı ile lisanslanmıştır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakabilirsiniz.

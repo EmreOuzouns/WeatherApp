@@ -1,6 +1,6 @@
 {
-    "name": "Emre Ouzoun Hava Durumu",
-    "short_name": "Emre Ouzoun",
+    "name": "WeatherApp",
+    "short_name": "WeatherApp",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#0f0c29",

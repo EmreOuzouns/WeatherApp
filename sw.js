@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-app-v18';
+const CACHE_NAME = 'weather-app-v19';
 const ASSETS = [
     './',
     './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
 
 // Çalışanım (Service Worker) için kurulum event'imi ayarlıyorum
 self.addEventListener('install', (e) => {
+    self.skipWaiting();
     e.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
             return cache.addAll(ASSETS);
@@ -26,7 +27,7 @@ self.addEventListener('activate', (e) => {
                     if (key !== CACHE_NAME) return caches.delete(key);
                 })
             );
-        })
+        }).then(() => self.clients.claim())
     );
 });
 
