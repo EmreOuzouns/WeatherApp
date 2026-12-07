@@ -32,11 +32,25 @@ const I18N = {
         feelsShort: 'Hiss.',
         humidity: 'Nem',
         wind: 'Rüzgar',
+        windGusts: 'Rüzgar Hamlesi',
         windUnit: 'km/s',
         precipProb: 'Yağış İhtimali',
         precipShort: 'Yağış',
         pressure: 'Basınç',
         uvIndex: 'UV İndeksi',
+        dewPoint: 'Çiy Noktası',
+        visibility: 'Görüş Mesafesi',
+        cloudCover: 'Bulutluluk',
+        airQuality: 'Hava Kalitesi',
+        aqiGood: 'İyi',
+        aqiFair: 'Orta',
+        aqiModerate: 'Hassas',
+        aqiPoor: 'Kötü',
+        aqiVeryPoor: 'Çok Kötü',
+        highLow: 'En Yüksek / Düşük',
+        catAtmosphere: 'Atmosfer & Görüş',
+        catSun: 'Güneş & UV',
+        catWindFishing: 'Rüzgar & Balık',
         sunrise: 'Gün Doğumu',
         sunset: 'Gün Batımı',
         fishing: 'Balık Durumu',
@@ -80,11 +94,25 @@ const I18N = {
         feelsShort: 'Feels',
         humidity: 'Humidity',
         wind: 'Wind',
+        windGusts: 'Wind Gusts',
         windUnit: 'km/h',
         precipProb: 'Precipitation',
         precipShort: 'Rain',
         pressure: 'Pressure',
         uvIndex: 'UV Index',
+        dewPoint: 'Dew Point',
+        visibility: 'Visibility',
+        cloudCover: 'Cloud Cover',
+        airQuality: 'Air Quality',
+        aqiGood: 'Good',
+        aqiFair: 'Fair',
+        aqiModerate: 'Moderate',
+        aqiPoor: 'Poor',
+        aqiVeryPoor: 'Very Poor',
+        highLow: 'High / Low',
+        catAtmosphere: 'Atmosphere & View',
+        catSun: 'Sun & UV',
+        catWindFishing: 'Wind & Fishing',
         sunrise: 'Sunrise',
         sunset: 'Sunset',
         fishing: 'Fishing',
@@ -542,16 +570,31 @@ async function fetchWeatherData(lat, lon, title, subtitle) {
     currentLocation = { title, subtitle, lat, lon };
 
     const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-        + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,precipitation,is_day`
+        + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure,precipitation,is_day`
         + `&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day`
         + `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,sunrise,sunset,uv_index_max`
         + `&models=best_match&timezone=auto&forecast_days=7`;
 
-    const weatherRes = await fetch(weatherUrl);
+    const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi`;
+
+    const [weatherRes, aqiRes] = await Promise.all([
+        fetch(weatherUrl),
+        fetch(aqiUrl).catch(() => null)
+    ]);
+
     if (!weatherRes.ok) {
         throw new Error(t('weatherFetchError'));
     }
     const weatherData = await weatherRes.json();
+    let aqiData = null;
+    if (aqiRes && aqiRes.ok) {
+        try {
+            aqiData = await aqiRes.json();
+        } catch {
+            aqiData = null;
+        }
+    }
+    weatherData._aqi = aqiData && aqiData.current ? aqiData.current.european_aqi : null;
     lastWeatherPayload = weatherData;
 
     currentCityTimeZone = weatherData.timezone;
@@ -570,6 +613,23 @@ function findCurrentHourIndex(hourly, currentTimeStr) {
     const currentHourPrefix = currentTimeStr.slice(0, 13);
     const idx = hourly.time.findIndex(tStr => tStr.startsWith(currentHourPrefix));
     return idx >= 0 ? idx : 0;
+}
+
+function getWindDirectionLabel(deg) {
+    if (deg === undefined || deg === null) return '';
+    const dirsTr = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
+    const dirsEn = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const idx = Math.round(((deg % 360) / 45)) % 8;
+    return currentLang === 'en' ? dirsEn[idx] : dirsTr[idx];
+}
+
+function getAqiInfo(aqi) {
+    if (aqi === null || aqi === undefined) return { label: '-', cls: '' };
+    if (aqi <= 20) return { label: `${aqi} (${t('aqiGood')})`, cls: 'excellent' };
+    if (aqi <= 40) return { label: `${aqi} (${t('aqiFair')})`, cls: 'excellent' };
+    if (aqi <= 60) return { label: `${aqi} (${t('aqiModerate')})`, cls: 'average' };
+    if (aqi <= 80) return { label: `${aqi} (${t('aqiPoor')})`, cls: 'bad' };
+    return { label: `${aqi} (${t('aqiVeryPoor')})`, cls: 'bad' };
 }
 
 function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
@@ -614,6 +674,16 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
         ? Math.round(daily.uv_index_max[0])
         : '-';
     const feelsLike = Math.round(current.apparent_temperature);
+    const windDir = getWindDirectionLabel(current.wind_direction_10m);
+    const windText = `${Math.round(current.wind_speed_10m)} ${t('windUnit')}${windDir ? ' ' + windDir : ''}`;
+    const gustsText = current.wind_gusts_10m !== undefined ? `${Math.round(current.wind_gusts_10m)} ${t('windUnit')}` : '-';
+    const dewPointText = current.dew_point_2m !== undefined ? `${Math.round(current.dew_point_2m)}°` : '-';
+    const visibilityText = current.visibility !== undefined ? `${(current.visibility / 1000).toFixed(1)} km` : '-';
+    const cloudCoverText = current.cloud_cover !== undefined ? `%${Math.round(current.cloud_cover)}` : '-';
+    const aqiInfo = getAqiInfo(lastWeatherPayload ? lastWeatherPayload._aqi : null);
+    const highLowText = (daily && daily.temperature_2m_max && daily.temperature_2m_min)
+        ? `${Math.round(daily.temperature_2m_max[0])}° / ${Math.round(daily.temperature_2m_min[0])}°`
+        : '-';
 
     weatherContent.innerHTML = `
         <div class="fade-in">
@@ -625,49 +695,107 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
             <div class="temperature-container">
                 <div class="temp">${Math.round(current.temperature_2m)}°</div>
                 <div class="condition">${weatherCondition}</div>
-                <div class="feels-like-pill">${t('feelsLike')}: <strong>${feelsLike}°</strong></div>
+                <div class="feels-like-pill">${t('feelsLike')}: <strong>${feelsLike}°</strong> &bull; ${highLowText}</div>
             </div>
 
             <div class="details-grid">
-                <div class="detail-item">
-                    <span class="detail-label">${t('feelsLike')}</span>
-                    <span class="detail-value">${feelsLike}°</span>
-                </div>
                 <div class="detail-item">
                     <span class="detail-label">${t('humidity')}</span>
                     <span class="detail-value">%${current.relative_humidity_2m}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">${t('wind')}</span>
-                    <span class="detail-value">${Math.round(current.wind_speed_10m)} ${t('windUnit')}</span>
+                    <span class="detail-value">${windText}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">${t('precipProb')}</span>
                     <span class="detail-value">%${precipProb}</span>
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">${t('pressure')}</span>
-                    <span class="detail-value">${Math.round(pressure)} hPa</span>
+                    <span class="detail-label">${t('airQuality')}</span>
+                    <span class="detail-value fishing-status ${aqiInfo.cls}">${aqiInfo.label}</span>
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">${t('uvIndex')}</span>
-                    <span class="detail-value">${uvMax}</span>
+            </div>
+
+            <div class="detail-categories" role="tablist">
+                <button type="button" class="category-tab" data-cat="atmosphere">${t('catAtmosphere')}</button>
+                <button type="button" class="category-tab" data-cat="sun">${t('catSun')}</button>
+                <button type="button" class="category-tab" data-cat="wind">${t('catWindFishing')}</button>
+            </div>
+
+            <div class="category-panel hidden" id="cat-atmosphere">
+                <div class="details-grid compact-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">${t('pressure')}</span>
+                        <span class="detail-value">${Math.round(pressure)} hPa</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">${t('dewPoint')}</span>
+                        <span class="detail-value">${dewPointText}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">${t('visibility')}</span>
+                        <span class="detail-value">${visibilityText}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">${t('cloudCover')}</span>
+                        <span class="detail-value">${cloudCoverText}</span>
+                    </div>
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">${t('sunrise')}</span>
-                    <span class="detail-value">${sunriseStr}</span>
+            </div>
+
+            <div class="category-panel hidden" id="cat-sun">
+                <div class="details-grid compact-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">${t('uvIndex')}</span>
+                        <span class="detail-value">${uvMax}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">${t('sunrise')}</span>
+                        <span class="detail-value">${sunriseStr}</span>
+                    </div>
+                    <div class="detail-item" style="grid-column: span 2;">
+                        <span class="detail-label">${t('sunset')}</span>
+                        <span class="detail-value">${sunsetStr}</span>
+                    </div>
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">${t('sunset')}</span>
-                    <span class="detail-value">${sunsetStr}</span>
-                </div>
-                <div class="detail-item tooltip-container" title="${escapeHtml(fishingText)}" style="grid-column: span 2;">
-                    <span class="detail-label">${t('fishing')}</span>
-                    <span class="detail-value fishing-status ${fishingClass}">${fishingQuality}</span>
+            </div>
+
+            <div class="category-panel hidden" id="cat-wind">
+                <div class="details-grid compact-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">${t('wind')}</span>
+                        <span class="detail-value">${windText}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">${t('windGusts')}</span>
+                        <span class="detail-value">${gustsText}</span>
+                    </div>
+                    <div class="detail-item tooltip-container" title="${escapeHtml(fishingText)}" style="grid-column: span 2;">
+                        <span class="detail-label">${t('fishing')}</span>
+                        <span class="detail-value fishing-status ${fishingClass}">${fishingQuality}</span>
+                    </div>
                 </div>
             </div>
         </div>
     `;
+
+    weatherContent.querySelectorAll('.category-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const cat = tab.dataset.cat;
+            const targetPanel = document.getElementById(`cat-${cat}`);
+            const isAlreadyOpen = tab.classList.contains('active');
+
+            weatherContent.querySelectorAll('.category-tab').forEach(b => b.classList.remove('active'));
+            weatherContent.querySelectorAll('.category-panel').forEach(p => p.classList.add('hidden'));
+
+            if (!isAlreadyOpen && targetPanel) {
+                tab.classList.add('active');
+                targetPanel.classList.remove('hidden');
+            }
+        });
+    });
+
     hourlySection.classList.remove('hidden');
     forecastSection.classList.remove('hidden');
 }
@@ -1201,14 +1329,20 @@ function showLoading(isLoading) {
 
     const dailyTimes = ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'];
     const payload = {
+        _aqi: 28,
         timezone: 'Europe/London',
         current: {
             time: '2026-12-08T12:00',
             temperature_2m: p.temp,
             apparent_temperature: p.feels,
             relative_humidity_2m: p.humidity,
+            dew_point_2m: p.temp - 3,
+            cloud_cover: preview === 'clear_day' || preview === 'clear_night' ? 8 : 88,
+            visibility: preview === 'rain' || preview === 'heavy_rain' ? 7500 : 18000,
             weather_code: p.code,
             wind_speed_10m: p.wind,
+            wind_gusts_10m: p.wind + 9,
+            wind_direction_10m: 225,
             surface_pressure: p.pressure,
             is_day: p.isDay
         },

@@ -433,6 +433,49 @@ button:active {
     color: #f87171;
 }
 
+/* Tıklanabilir detay kategorileri */
+.detail-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1rem;
+    justify-content: center;
+}
+
+.category-tab {
+    width: auto;
+    height: auto;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.category-tab:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.category-tab.active {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #ffffff;
+}
+
+.category-panel {
+    margin-top: 12px;
+    animation: fadeIn 0.2s ease-out forwards;
+}
+
+.compact-grid {
+    margin-top: 0;
+}
+
 /* Favori konumlar */
 .favorites-bar {
     display: flex;
