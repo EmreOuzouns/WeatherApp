@@ -44,10 +44,10 @@
             ]
         },
         {
-            "name": "London Weather",
-            "short_name": "London",
-            "description": "Quick forecast for London",
-            "url": "./index.html?city=London",
+            "name": "Favorite City",
+            "short_name": "Favorites",
+            "description": "Open weather for your saved favorite location",
+            "url": "./index.html?action=favorite",
             "icons": [
                 {
                     "src": "icon.png",

@@ -1522,6 +1522,15 @@ setWelcomeBackground();
         handleLocationSearch();
     } else if (action === 'search') {
         cityInput.focus();
+    } else if (action === 'favorite') {
+        const favs = getFavoritesList();
+        if (favs.length > 0) {
+            const first = favs[0];
+            if (typeof first === 'string') handleSearch(first);
+            else selectLocation(first);
+        } else {
+            cityInput.focus();
+        }
     } else if (cityParam) {
         cityInput.value = cityParam;
         handleSearch(cityParam);
