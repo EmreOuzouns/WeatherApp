@@ -61,6 +61,7 @@ const I18N = {
         favAdded: 'Favorilere eklendi',
         favRemoved: 'Favorilerden çıkarıldı',
         appInstalled: 'Uygulama yüklendi',
+        installManual: 'Yüklemek için tarayıcı menüsünden "Uygulamayı Yükle" veya "Ana Ekrana Ekle"yi seçin.',
         loading: 'Yükleniyor...'
     },
     en: {
@@ -108,6 +109,7 @@ const I18N = {
         favAdded: 'Added to favorites',
         favRemoved: 'Removed from favorites',
         appInstalled: 'App installed',
+        installManual: 'To install, open your browser menu and tap "Install App" or "Add to Home Screen".',
         loading: 'Loading...'
     }
 };
@@ -277,16 +279,17 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 installAppBtn.addEventListener('click', async () => {
-    if (!deferredPrompt) return;
+    if (!deferredPrompt) {
+        showToast(t('installManual'));
+        return;
+    }
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     console.log(`User response to the install prompt: ${outcome}`);
     deferredPrompt = null;
-    installAppBtn.classList.add('hidden');
 });
 
 window.addEventListener('appinstalled', () => {
-    installAppBtn.classList.add('hidden');
     showToast(t('appInstalled'));
 });
 

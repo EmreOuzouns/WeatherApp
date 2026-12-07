@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weather-app-v23';
+const CACHE_NAME = 'weather-app-v24';
 const ASSETS = [
     './',
     './index.html',
