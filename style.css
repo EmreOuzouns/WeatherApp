@@ -347,30 +347,6 @@ button:active {
     padding: 1rem 0.5rem;
 }
 
-.welcome-lang-box {
-    margin-top: 1.1rem;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-}
-
-.welcome-lang-btn {
-    width: auto;
-    height: auto;
-    padding: 9px 18px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    font-size: 0.9rem;
-    font-weight: 700;
-}
-
-.welcome-lang-btn.active {
-    background: #ffffff;
-    color: #0f172a;
-}
-
 .city-name {
     font-size: 1.85rem;
     font-weight: 800;

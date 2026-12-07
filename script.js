@@ -222,15 +222,8 @@ function renderWelcomeState() {
     weatherContent.innerHTML = `
         <div class="initial-message fade-in">
             <p>${escapeHtml(t('welcomeText'))}</p>
-            <div class="welcome-lang-box">
-                <button type="button" class="welcome-lang-btn ${currentLang === 'tr' ? 'active' : ''}" data-welcome-lang="tr">Türkçe</button>
-                <button type="button" class="welcome-lang-btn ${currentLang === 'en' ? 'active' : ''}" data-welcome-lang="en">English</button>
-            </div>
         </div>
     `;
-    weatherContent.querySelectorAll('.welcome-lang-btn').forEach((btn) => {
-        btn.addEventListener('click', () => setLanguage(btn.dataset.welcomeLang));
-    });
 }
 
 langButtons.forEach((btn) => {
