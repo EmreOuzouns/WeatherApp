@@ -1333,9 +1333,11 @@ class Particle {
             this.opacity = this.z * 0.25;
             this.y = Math.random() * (this.canvas.height * 0.65);
         } else if (this.type === 'clear') {
-            this.x = this.canvas.width - 150;
-            this.y = 150;
-            this.size = isDayTime ? 80 : 60;
+            this.baseX = this.canvas.width < 600 ? this.canvas.width * 0.68 : this.canvas.width - 220;
+            this.baseY = this.canvas.width < 600 ? 90 : 120;
+            this.x = this.baseX;
+            this.y = this.baseY;
+            this.size = isDayTime ? (this.canvas.width < 600 ? 58 : 80) : (this.canvas.width < 600 ? 46 : 60);
             this.angle = 0;
         } else if (this.type === 'star') {
             this.x = Math.random() * this.canvas.width;
@@ -1374,6 +1376,12 @@ class Particle {
             }
         } else if (this.type === 'clear') {
             this.angle += 0.002;
+            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+            const targetX = this.baseX + scrollProgress * (this.canvas.width < 600 ? 75 : 140);
+            const targetY = this.baseY + scrollProgress * (this.canvas.height * 0.52);
+            this.x += (targetX - this.x) * 0.12;
+            this.y += (targetY - this.y) * 0.12;
         } else if (this.type === 'star') {
             this.opacity += this.speedX;
             if (this.opacity > 1 || this.opacity < 0.1) {

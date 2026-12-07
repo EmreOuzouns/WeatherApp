@@ -112,7 +112,7 @@ body {
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--glass-border);
     border-radius: 24px;
-    padding: 1.75rem;
+    padding: 1.4rem;
     box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.35);
     transition: transform 0.3s ease;
 }
@@ -319,7 +319,7 @@ button:active {
 /* Hava durumu içerik alanı */
 .weather-content {
     text-align: center;
-    min-height: 220px;
+    min-height: 150px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -356,19 +356,19 @@ button:active {
 }
 
 .local-time {
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 700;
-    margin-bottom: 1.25rem;
+    margin-bottom: 0.85rem;
     color: #fff;
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
 }
 
 .temperature-container {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1rem;
 }
 
 .temp {
-    font-size: 4.5rem;
+    font-size: 4rem;
     font-weight: 800;
     line-height: 1;
     background: linear-gradient(to bottom, #ffffff, #cbd5e1);
@@ -561,9 +561,9 @@ button:active {
 
 /* Saatlik ve 7 Günlük Tahmin Bölümleri */
 .forecast-section {
-    margin-top: 1.5rem;
+    margin-top: 1.1rem;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
-    padding-top: 1.25rem;
+    padding-top: 1rem;
 }
 
 .forecast-title {
