@@ -53,6 +53,50 @@ const I18N = {
         catWindFishing: 'Rüzgar & Balık',
         sunrise: 'Gün Doğumu',
         sunset: 'Gün Batımı',
+        daylight: 'Gün Uzunluğu',
+        uvLow: 'Düşük',
+        uvModerate: 'Orta',
+        uvHigh: 'Yüksek',
+        uvVeryHigh: 'Çok Yüksek',
+        uvExtreme: 'Aşırı',
+        uvLowTip: 'Güneş koruması gerekmez',
+        uvModTip: 'Güneş kremi ve gözlük önerilir',
+        uvHighTip: 'Öğle saatlerinde gölgede kalın',
+        uvVeryHighTip: 'Yüksek koruma (SPF 30+) şart',
+        uvExtremeTip: 'Dışarıda uzun süre kalmayın',
+        pressureLow: 'Düşük',
+        pressureNormal: 'Normal',
+        pressureHigh: 'Yüksek',
+        pressureLowTip: 'Değişken veya yağışlı hava eğilimi',
+        pressureNormalTip: 'Dengeli atmosfer basıncı',
+        pressureHighTip: 'Sakin ve açık hava eğilimi',
+        dewDry: 'Kuru',
+        dewComfort: 'Konforlu',
+        dewHumid: 'Nemli',
+        dewMuggy: 'Bunaltıcı',
+        dewDryTip: 'Hava ferah ve kuru',
+        dewComfortTip: 'Dışarısı için ideal nem dengesi',
+        dewHumidTip: 'Hafif yapışkanlık hissedilebilir',
+        dewMuggyTip: 'Yüksek nem nedeniyle bunaltıcı',
+        visClear: 'Net',
+        visMod: 'Orta',
+        visLow: 'Kısıtlı',
+        visClearTip: 'Sürüş ve açık alan görüşü net',
+        visModTip: 'Hafif pus veya yağış etkisi',
+        visLowTip: 'Sis veya yoğun yağışa dikkat',
+        cloudClear: 'Açık',
+        cloudPartly: 'Parçalı',
+        cloudOvercast: 'Yoğun',
+        cloudClearTip: 'Gökyüzü büyük ölçüde açık',
+        cloudPartlyTip: 'Güneş ve bulut geçişleri var',
+        cloudOvercastTip: 'Gökyüzü bulutlarla kaplı',
+        windCalm: 'Sakin',
+        windBreeze: 'Hafif Esinti',
+        windModerate: 'Orta Rüzgar',
+        windStrong: 'Kuvvetli',
+        gustMildTip: 'Ani rüzgar artışı düşük',
+        gustModTip: 'Zaman zaman sert esebilir',
+        gustStrongTip: 'Ani sert rüzgar hamlelerine dikkat',
         fishing: 'Balık Durumu',
         fishingExcellent: 'Mükemmel',
         fishingAverage: 'Ortalama',
@@ -115,6 +159,50 @@ const I18N = {
         catWindFishing: 'Wind & Fishing',
         sunrise: 'Sunrise',
         sunset: 'Sunset',
+        daylight: 'Daylight',
+        uvLow: 'Low',
+        uvModerate: 'Moderate',
+        uvHigh: 'High',
+        uvVeryHigh: 'Very High',
+        uvExtreme: 'Extreme',
+        uvLowTip: 'No sun protection needed',
+        uvModTip: 'Sunscreen & sunglasses advised',
+        uvHighTip: 'Seek shade around midday',
+        uvVeryHighTip: 'SPF 30+ protection essential',
+        uvExtremeTip: 'Avoid prolonged sun exposure',
+        pressureLow: 'Low',
+        pressureNormal: 'Normal',
+        pressureHigh: 'High',
+        pressureLowTip: 'Unsettled or rainy trend',
+        pressureNormalTip: 'Balanced atmospheric pressure',
+        pressureHighTip: 'Calm & clear weather trend',
+        dewDry: 'Dry',
+        dewComfort: 'Comfortable',
+        dewHumid: 'Humid',
+        dewMuggy: 'Muggy',
+        dewDryTip: 'Crisp and dry air',
+        dewComfortTip: 'Ideal outdoor moisture comfort',
+        dewHumidTip: 'Slightly sticky air feel',
+        dewMuggyTip: 'Heavy moisture in the air',
+        visClear: 'Clear',
+        visMod: 'Moderate',
+        visLow: 'Limited',
+        visClearTip: 'Clear road & outdoor visibility',
+        visModTip: 'Light haze or rain effect',
+        visLowTip: 'Watch for fog or heavy rain',
+        cloudClear: 'Clear',
+        cloudPartly: 'Partly',
+        cloudOvercast: 'Dense',
+        cloudClearTip: 'Mostly clear sky',
+        cloudPartlyTip: 'Mix of sun and clouds',
+        cloudOvercastTip: 'Sky mostly covered by clouds',
+        windCalm: 'Calm',
+        windBreeze: 'Light Breeze',
+        windModerate: 'Moderate',
+        windStrong: 'Strong',
+        gustMildTip: 'Low sudden wind spikes',
+        gustModTip: 'Occasional brisk gusts',
+        gustStrongTip: 'Watch for strong sudden gusts',
         fishing: 'Fishing',
         fishingExcellent: 'Excellent',
         fishingAverage: 'Average',
@@ -632,6 +720,75 @@ function getAqiInfo(aqi) {
     return { label: `${aqi} (${t('aqiVeryPoor')})`, cls: 'bad' };
 }
 
+function getUvInfo(uv) {
+    const val = Number(uv);
+    if (Number.isNaN(val)) return { level: '-', tip: '', color: '#94a3b8', pct: 0 };
+    const pct = Math.min(100, Math.max(8, Math.round((val / 11) * 100)));
+    if (val <= 2) return { level: t('uvLow'), tip: t('uvLowTip'), color: '#4ade80', pct };
+    if (val <= 5) return { level: t('uvModerate'), tip: t('uvModTip'), color: '#facc15', pct };
+    if (val <= 7) return { level: t('uvHigh'), tip: t('uvHighTip'), color: '#fb923c', pct };
+    if (val <= 10) return { level: t('uvVeryHigh'), tip: t('uvVeryHighTip'), color: '#f87171', pct };
+    return { level: t('uvExtreme'), tip: t('uvExtremeTip'), color: '#c084fc', pct: 100 };
+}
+
+function getPressureInfo(p) {
+    if (p < 1005) return { level: t('pressureLow'), tip: t('pressureLowTip'), color: '#fb923c' };
+    if (p <= 1020) return { level: t('pressureNormal'), tip: t('pressureNormalTip'), color: '#4ade80' };
+    return { level: t('pressureHigh'), tip: t('pressureHighTip'), color: '#38bdf8' };
+}
+
+function getDewPointInfo(dp) {
+    if (dp === undefined || dp === null) return { level: '-', tip: '', color: '#94a3b8' };
+    if (dp < 10) return { level: t('dewDry'), tip: t('dewDryTip'), color: '#38bdf8' };
+    if (dp <= 15) return { level: t('dewComfort'), tip: t('dewComfortTip'), color: '#4ade80' };
+    if (dp <= 20) return { level: t('dewHumid'), tip: t('dewHumidTip'), color: '#facc15' };
+    return { level: t('dewMuggy'), tip: t('dewMuggyTip'), color: '#f87171' };
+}
+
+function getVisibilityInfo(visMeters) {
+    if (visMeters === undefined || visMeters === null) return { level: '-', tip: '', color: '#94a3b8' };
+    const km = visMeters / 1000;
+    if (km >= 10) return { level: t('visClear'), tip: t('visClearTip'), color: '#4ade80' };
+    if (km >= 4) return { level: t('visMod'), tip: t('visModTip'), color: '#facc15' };
+    return { level: t('visLow'), tip: t('visLowTip'), color: '#f87171' };
+}
+
+function getCloudInfo(pct) {
+    if (pct === undefined || pct === null) return { level: '-', tip: '', color: '#94a3b8', pct: 0 };
+    if (pct <= 25) return { level: t('cloudClear'), tip: t('cloudClearTip'), color: '#38bdf8', pct };
+    if (pct <= 70) return { level: t('cloudPartly'), tip: t('cloudPartlyTip'), color: '#93c5fd', pct };
+    return { level: t('cloudOvercast'), tip: t('cloudOvercastTip'), color: '#cbd5e1', pct };
+}
+
+function getWindExplain(speed, gusts) {
+    let level = t('windCalm');
+    if (speed >= 35) level = t('windStrong');
+    else if (speed >= 20) level = t('windModerate');
+    else if (speed >= 8) level = t('windBreeze');
+
+    let gustTip = t('gustMildTip');
+    let gustColor = '#4ade80';
+    if (gusts >= 45) {
+        gustTip = t('gustStrongTip');
+        gustColor = '#f87171';
+    } else if (gusts >= 25) {
+        gustTip = t('gustModTip');
+        gustColor = '#facc15';
+    }
+    return { level, gustTip, gustColor };
+}
+
+function getDaylightDuration(sunriseStr, sunsetStr) {
+    if (!sunriseStr || !sunsetStr || !sunriseStr.includes(':') || !sunsetStr.includes(':')) return '-';
+    const [sh, sm] = sunriseStr.split(':').map(Number);
+    const [eh, em] = sunsetStr.split(':').map(Number);
+    const mins = (eh * 60 + em) - (sh * 60 + sm);
+    if (mins <= 0) return '-';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return currentLang === 'en' ? `${h}h ${m}m` : `${h}s ${m}dk`;
+}
+
 function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
     const timeZoneOpt = currentCityTimeZone ? { timeZone: currentCityTimeZone } : {};
     const date = new Date().toLocaleDateString(t('locale'), {
@@ -681,6 +838,13 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
     const visibilityText = current.visibility !== undefined ? `${(current.visibility / 1000).toFixed(1)} km` : '-';
     const cloudCoverText = current.cloud_cover !== undefined ? `%${Math.round(current.cloud_cover)}` : '-';
     const aqiInfo = getAqiInfo(lastWeatherPayload ? lastWeatherPayload._aqi : null);
+    const uvInfo = getUvInfo(uvMax);
+    const pressureInfo = getPressureInfo(pressure);
+    const dewInfo = getDewPointInfo(current.dew_point_2m);
+    const visInfo = getVisibilityInfo(current.visibility);
+    const cloudInfo = getCloudInfo(current.cloud_cover);
+    const windExplain = getWindExplain(current.wind_speed_10m, current.wind_gusts_10m || 0);
+    const daylightStr = getDaylightDuration(sunriseStr, sunsetStr);
     const highLowText = (daily && daily.temperature_2m_max && daily.temperature_2m_min)
         ? `${Math.round(daily.temperature_2m_max[0])}° / ${Math.round(daily.temperature_2m_min[0])}°`
         : '-';
@@ -728,35 +892,49 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
                     <div class="detail-item">
                         <span class="detail-label">${t('pressure')}</span>
                         <span class="detail-value">${Math.round(pressure)} hPa</span>
+                        <span class="detail-badge" style="color: ${pressureInfo.color}">${pressureInfo.level}</span>
+                        <span class="detail-tip">${pressureInfo.tip}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">${t('dewPoint')}</span>
                         <span class="detail-value">${dewPointText}</span>
+                        <span class="detail-badge" style="color: ${dewInfo.color}">${dewInfo.level}</span>
+                        <span class="detail-tip">${dewInfo.tip}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">${t('visibility')}</span>
                         <span class="detail-value">${visibilityText}</span>
+                        <span class="detail-badge" style="color: ${visInfo.color}">${visInfo.level}</span>
+                        <span class="detail-tip">${visInfo.tip}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">${t('cloudCover')}</span>
                         <span class="detail-value">${cloudCoverText}</span>
+                        <div class="mini-meter"><div class="mini-meter-fill" style="width: ${cloudInfo.pct}%; background: ${cloudInfo.color};"></div></div>
+                        <span class="detail-tip">${cloudInfo.tip}</span>
                     </div>
                 </div>
             </div>
 
             <div class="category-panel hidden" id="cat-sun">
                 <div class="details-grid compact-grid">
-                    <div class="detail-item">
+                    <div class="detail-item" style="grid-column: span 2;">
                         <span class="detail-label">${t('uvIndex')}</span>
-                        <span class="detail-value">${uvMax}</span>
+                        <span class="detail-value">${uvMax} &bull; <span style="color: ${uvInfo.color}">${uvInfo.level}</span></span>
+                        <div class="mini-meter uv-meter"><div class="mini-meter-fill" style="width: ${uvInfo.pct}%; background: ${uvInfo.color};"></div></div>
+                        <span class="detail-tip">${uvInfo.tip}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">${t('sunrise')}</span>
                         <span class="detail-value">${sunriseStr}</span>
                     </div>
-                    <div class="detail-item" style="grid-column: span 2;">
+                    <div class="detail-item">
                         <span class="detail-label">${t('sunset')}</span>
                         <span class="detail-value">${sunsetStr}</span>
+                    </div>
+                    <div class="detail-item" style="grid-column: span 2;">
+                        <span class="detail-label">${t('daylight')}</span>
+                        <span class="detail-value">${daylightStr}</span>
                     </div>
                 </div>
             </div>
@@ -766,14 +944,17 @@ function updateUI(title, subtitle, current, daily, hourly, currentHourIndex) {
                     <div class="detail-item">
                         <span class="detail-label">${t('wind')}</span>
                         <span class="detail-value">${windText}</span>
+                        <span class="detail-tip">${windExplain.level}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">${t('windGusts')}</span>
                         <span class="detail-value">${gustsText}</span>
+                        <span class="detail-tip" style="color: ${windExplain.gustColor}">${windExplain.gustTip}</span>
                     </div>
-                    <div class="detail-item tooltip-container" title="${escapeHtml(fishingText)}" style="grid-column: span 2;">
+                    <div class="detail-item" style="grid-column: span 2;">
                         <span class="detail-label">${t('fishing')}</span>
                         <span class="detail-value fishing-status ${fishingClass}">${fishingQuality}</span>
+                        <span class="detail-tip">${fishingText}</span>
                     </div>
                 </div>
             </div>
