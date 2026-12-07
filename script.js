@@ -1219,6 +1219,15 @@ let weatherType = 'clear';
 let isWindy = false;
 let isDayTime = 1;
 
+function setWelcomeBackground() {
+    const bgContainer = document.getElementById('bgContainer');
+    bgContainer.className = 'background-container weather-bg welcome';
+    weatherType = 'welcome';
+    isWindy = false;
+    isDayTime = 0;
+    initCanvas();
+}
+
 function updateBackground(code, windSpeed, isDay) {
     const bgContainer = document.getElementById('bgContainer');
     bgContainer.className = 'background-container';
@@ -1253,18 +1262,19 @@ function initCanvas() {
 
     particlesArray = [];
 
-    let weatherParticleCount = 1;
+    let weatherParticleCount = 0;
     if (weatherType === 'cloudy') weatherParticleCount = 20;
     else if (weatherType === 'rain') weatherParticleCount = 200;
     else if (weatherType === 'heavy_rain') weatherParticleCount = 350;
     else if (weatherType === 'snow') weatherParticleCount = 300;
+    else if (weatherType === 'clear') weatherParticleCount = 1;
 
     for (let i = 0; i < weatherParticleCount; i++) {
         particlesArray.push(new Particle(canvas, weatherType, true));
     }
 
-    if (isDayTime === 0 && weatherType === 'clear') {
-        for (let i = 0; i < 100; i++) {
+    if (weatherType === 'welcome' || (isDayTime === 0 && weatherType === 'clear')) {
+        for (let i = 0; i < 80; i++) {
             particlesArray.push(new Particle(canvas, 'star', true));
         }
     }
@@ -1493,7 +1503,7 @@ window.addEventListener('resize', () => {
     initCanvas();
 });
 
-updateBackground(1, 0, 1);
+setWelcomeBackground();
 
 function showError(message) {
     weatherContent.innerHTML = `

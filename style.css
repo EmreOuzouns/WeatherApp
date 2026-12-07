@@ -41,6 +41,10 @@ body {
     transition: background 1s ease;
 }
 
+.weather-bg.welcome {
+    background: linear-gradient(160deg, #0b1026 0%, #152243 52%, #1d3557 100%);
+}
+
 .weather-bg.clear {
     background: linear-gradient(to bottom, #2980b9, #6dd5fa, #b8e4f9);
 }
